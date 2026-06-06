@@ -110,6 +110,26 @@ useful, documented, and verified.
   - Focus / distraction-free mode + selection Define/Translate
   - Design: `docs/superpowers/specs/2026-06-06-articleos-slice20-reading-experience-design.md`
   - Verification: `scripts/verify-slice20.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 21 - Organization**
+  - Collections / reading lists
+  - Bulk multi-select actions
+  - Trash + undo via soft delete
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice21-organization-design.md`
+  - Verification: `scripts/verify-slice21.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`
+- **Slice 22 - Intelligence and Sharing**
+  - Highlight flashcards with simple spaced repetition
+  - Adjustable brief/detailed/ELI5 streaming summaries
+  - Saved briefings from digest overviews
+  - Embedding-based knowledge connections
+  - Public article share links
+  - Obsidian, Notion, and Readwise-oriented library exports
+  - Verification: `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`
+- **Slice 23 - Research Operations & Knowledge Workspace**
+  - Jobs dashboard with queue counts, retry, stale rescue, and drain controls
+  - Saved/versioned Compose documents and public composition shares
+  - Ask retrieval over library, highlights, or notes with facet scopes
+  - Connections filters, graph visualization, explanations, and cluster collections
+  - Verification: `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
 
 ## Still proposed
 

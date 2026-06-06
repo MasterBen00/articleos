@@ -20,7 +20,7 @@
 | Streaming | SSE route handlers for Ask and reader summaries |
 | Hosting | Vercel (Fluid Compute, cron via `vercel.json`) |
 
-All planned slices **1-18** are implemented.
+All planned slices **1-23** are implemented.
 
 ## High-level structure
 
@@ -43,11 +43,18 @@ app/
     ask/page.tsx              Streaming multi-turn RAG Q&A (persisted conversations)
     browse/                   Browse by tag / category / source
     compose/page.tsx          Outline / synthesis / compare workspace
+    compose/[id]/page.tsx     Saved/versioned composition editor
     highlights/page.tsx       Library-wide highlight workspace
     dashboard/page.tsx        Dashboard
     feeds/page.tsx            Feed management (mute + save rules)
     digest/page.tsx           Digest (window / scope / facet filters)
+    briefing/page.tsx         Saved AI briefings
+    review/page.tsx           Highlight flashcard review
+    connections/page.tsx      Embedding-based knowledge connections
+    jobs/page.tsx             Background job observability
+    admin/page.tsx            Admin-only user management
     save/page.tsx             Quick-save / bulk
+    profile/page.tsx          Identity, password, stats, workspace shortcuts
     settings/page.tsx         Account settings, reader settings, data export
     components/               App-specific client components
   api/
@@ -58,10 +65,13 @@ app/
     summary/stream/route.ts
     highlights/export/route.ts
     library/export/route.ts
+  share/[token]/page.tsx      Public read-only article share
+  share/compose/[token]/page.tsx Public read-only composition share
 components/ui/                shadcn/ui primitives
 lib/
   db/                         Drizzle client + schema
   auth/                       Credentials auth + account actions
+  admin/                      Admin access, user stats, user control actions
   ingest/                     URL validation, extraction, sanitization, save
   articles/                   Library queries/actions/filters
   reading/                    Reading progress helpers
@@ -71,9 +81,13 @@ lib/
   feeds/                      RSS fetch/parse/refresh/actions
   chat/                       Ask-your-reading retrieval + prompting
   digest/                     Digest prompt + action
+  briefings/                  Persisted digest/briefing outputs
   dashboard/                  Dashboard queries + chart shaping
   highlights/                 Highlights queries/actions
-  jobs/                       Durable enrichment queue
+  review/                     Highlight flashcards + spaced repetition
+  connections/                Embedding connection graph helpers
+  sharing/                    Public share-link helpers/actions
+  jobs/                       Durable enrichment queue + observability actions
   rate-limit/                 Fixed-window throttling helpers
   streaming/                  SSE helpers for route handlers and clients
   utils.ts
@@ -148,6 +162,15 @@ Important details:
 - `user_preferences` is one row per user (reader settings).
 - `conversations` + `chat_messages` persist Ask history.
 - `saved_searches` stores named library filter query strings.
+- `collections` + `collection_articles` store manual reading lists.
+- `flashcards` stores review cards generated from highlights, including due
+  dates and simple spaced-repetition scheduling.
+- `briefings` stores generated digest overview snapshots.
+- `share_links` stores revocable public article-share tokens.
+- `compose_documents` stores saved editable Compose outputs and share tokens.
+- `compose_versions` stores immutable snapshots for saved Compose outputs.
+- `users.role` marks DB admins; `users.disabled_at` blocks disabled accounts
+  from signing in. `ADMIN_EMAILS` can bootstrap admin access without a DB update.
 
 ## What to read next
 

@@ -34,9 +34,17 @@ function nextTurnId() {
 export function AskChat({
   initialTurns = [],
   conversationId: initialConversationId = null,
+  collections = [],
+  categories = [],
+  tags = [],
+  sources = [],
 }: {
   initialTurns?: Turn[];
   conversationId?: string | null;
+  collections?: { id: string; name: string }[];
+  categories?: string[];
+  tags?: string[];
+  sources?: string[];
 }) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>(initialTurns);
@@ -45,6 +53,11 @@ export function AskChat({
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [mode, setMode] = useState<"library" | "highlights" | "notes">("library");
+  const [collectionId, setCollectionId] = useState("");
+  const [tag, setTag] = useState("");
+  const [category, setCategory] = useState("");
+  const [source, setSource] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -68,7 +81,17 @@ export function AskChat({
       const response = await fetch("/api/ask/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, conversationId }),
+        body: JSON.stringify({
+          question,
+          conversationId,
+          scope: {
+            mode,
+            collectionId: collectionId || null,
+            tag: tag || null,
+            category: category || null,
+            source: source || null,
+          },
+        }),
       });
 
       await readSSE(response, ({ event, data }) => {
@@ -152,6 +175,71 @@ export function AskChat({
 
   return (
     <div className="flex flex-col gap-6">
+      <div className="grid gap-2 rounded-md border p-3 text-xs sm:grid-cols-5">
+        <select
+          aria-label="Ask mode"
+          value={mode}
+          onChange={(event) => setMode(event.target.value as typeof mode)}
+          className="rounded-md border bg-background px-2 py-1"
+        >
+          <option value="library">Library</option>
+          <option value="highlights">Highlights</option>
+          <option value="notes">Notes</option>
+        </select>
+        <select
+          aria-label="Collection scope"
+          value={collectionId}
+          onChange={(event) => setCollectionId(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1"
+        >
+          <option value="">Any collection</option>
+          {collections.map((collection) => (
+            <option key={collection.id} value={collection.id}>
+              {collection.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Tag scope"
+          value={tag}
+          onChange={(event) => setTag(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1"
+        >
+          <option value="">Any tag</option>
+          {tags.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Category scope"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1"
+        >
+          <option value="">Any category</option>
+          {categories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Source scope"
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+          className="rounded-md border bg-background px-2 py-1"
+        >
+          <option value="">Any source</option>
+          {sources.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <form onSubmit={onSubmit} className="flex gap-2">
         <Input
           name="question"

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
@@ -12,7 +12,7 @@ import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 import { buildComposePrompt, isComposeKind } from "./prompt";
 
 export type ComposeResult =
-  | { ok: true; output: string }
+  | { ok: true; output: string; kind: string; articleIds: string[] }
   | { ok: false; error: string };
 
 /** Generate an outline / synthesis / comparison from selected articles. */
@@ -53,7 +53,11 @@ export async function composeAction(
     })
     .from(articles)
     .where(
-      and(eq(articles.userId, session.user.id), inArray(articles.id, ids)),
+      and(
+        eq(articles.userId, session.user.id),
+        inArray(articles.id, ids),
+        isNull(articles.deletedAt),
+      ),
     );
 
   if (rows.length === 0) return { ok: false, error: "Articles not found." };
@@ -68,7 +72,7 @@ export async function composeAction(
       temperature: 0.3,
       maxTokens: 700,
     });
-    return { ok: true, output };
+    return { ok: true, output, kind, articleIds: ids };
   } catch (err) {
     if (err instanceof AIError) return { ok: false, error: err.message };
     console.error("composeAction failed:", err);

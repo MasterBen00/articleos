@@ -21,6 +21,9 @@ export function ArticleInsights({
   const [state, run, pending] = useActionState(enrichArticleAction, null);
   const [streamedSummary, setStreamedSummary] = useState<string | null>(null);
   const [summaryPending, setSummaryPending] = useState(false);
+  const [summaryStyle, setSummaryStyle] = useState<
+    "brief" | "detailed" | "eli5"
+  >("brief");
   const [streamError, setStreamError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -48,7 +51,7 @@ export function ArticleInsights({
       const response = await fetch("/api/summary/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ articleId }),
+        body: JSON.stringify({ articleId, style: summaryStyle }),
       });
 
       await readSSE(response, ({ event, data }) => {
@@ -93,6 +96,20 @@ export function ArticleInsights({
             AI insights
           </CardTitle>
           <div className="flex items-center gap-2">
+            <select
+              aria-label="Summary style"
+              value={summaryStyle}
+              onChange={(event) =>
+                setSummaryStyle(
+                  event.target.value as "brief" | "detailed" | "eli5",
+                )
+              }
+              className="rounded-md border bg-background px-2 py-1 text-xs"
+            >
+              <option value="brief">Brief</option>
+              <option value="detailed">Detailed</option>
+              <option value="eli5">ELI5</option>
+            </select>
             <Button
               type="button"
               variant="outline"

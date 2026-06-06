@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getAIProvider } from "@/lib/ai/config";
 import { AIError } from "@/lib/ai/errors";
-import { buildSummaryMessages } from "@/lib/ai/summarize";
+import { buildSummaryMessages, type SummaryStyle } from "@/lib/ai/summarize";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
 import { actorForUser } from "@/lib/rate-limit/actors";
@@ -25,9 +25,13 @@ export async function POST(request: Request) {
   }
 
   const payload = (await request.json().catch(() => null)) as
-    | { articleId?: string }
+    | { articleId?: string; style?: string }
     | null;
   const articleId = payload?.articleId?.trim() ?? "";
+  const style: SummaryStyle =
+    payload?.style === "detailed" || payload?.style === "eli5"
+      ? payload.style
+      : "brief";
 
   if (!articleId) {
     return new Response("Missing articleId.", { status: 400 });
@@ -70,21 +74,27 @@ export async function POST(request: Request) {
           buildSummaryMessages({
             title: article.title,
             text: article.textContent ?? "",
+            style,
           }),
-          { temperature: 0.2, maxTokens: 300 },
+          {
+            temperature: style === "eli5" ? 0.35 : 0.2,
+            maxTokens: style === "detailed" ? 500 : 300,
+          },
         )) {
           summary += token;
           controller.enqueue(sseEvent("token", { token }));
         }
 
-        await db
-          .update(articles)
-          .set({
-            summary: summary.trim(),
-            summaryModel: provider.model,
-            summarizedAt: new Date(),
-          })
-          .where(eq(articles.id, article.id));
+        if (style === "brief") {
+          await db
+            .update(articles)
+            .set({
+              summary: summary.trim(),
+              summaryModel: provider.model,
+              summarizedAt: new Date(),
+            })
+            .where(eq(articles.id, article.id));
+        }
 
         controller.enqueue(sseEvent("done", {}));
         controller.close();

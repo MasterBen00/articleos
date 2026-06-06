@@ -6,12 +6,15 @@ Completed (Slice 11) — OAuth deferred (see Known Issues)
 
 ## Purpose
 
-Account self-service (settings), faster saving (quick-save & bulk), and feeds
-polish (OPML import/export, full-extraction fallback, error surfacing).
+Account self-service (profile/settings), faster saving (quick-save & bulk), and
+feeds polish (OPML import/export, full-extraction fallback, error surfacing).
 
 ## Requirements
 
-- `/settings`: change display name, change password, delete account.
+- `/profile`: display identity, reading/workspace stats, change display name,
+  change password.
+- `/settings`: reader preferences, quick save, exports, account deletion.
+- `/admin`: admin-only user management, role changes, disable/enable, delete.
 - Quick-save: bookmarklet + `?url=` save + bulk paste.
 - Feeds: OPML import/export; record & show fetch errors; fill content-less items.
 
@@ -36,7 +39,9 @@ polish (OPML import/export, full-extraction fallback, error surfacing).
 
 ## Completed Work
 
-- Settings (name/password/delete); quick-save (`/save`, bookmarklet, bulk);
+- Profile (name/password/stats); settings (reader/export/delete); quick-save
+  (`/save`, bookmarklet, bulk);
+  admin panel (user list, data counts, promote/demote, disable/enable/delete);
   OPML import/export; feed error surfacing; content-less full extraction.
 - Unit: `lib/feeds/opml.test.ts` (build/parse round-trip, escaping, nesting).
 - E2E (`scripts/verify-slice11.ts`): save core (dedupe/scope), change-password,
@@ -49,7 +54,9 @@ polish (OPML import/export, full-extraction fallback, error surfacing).
 ## Database Changes
 
 `feeds`: `last_error text`, `last_error_at timestamptz`
-(migration `drizzle/0009_friendly_wilson_fisk.sql`). No user schema change.
+(migration `drizzle/0009_friendly_wilson_fisk.sql`).
+`users`: `role text default 'user'`, `disabled_at timestamptz`
+(migration `drizzle/0019_aromatic_odin.sql`).
 
 ## API Changes
 
@@ -61,7 +68,8 @@ polish (OPML import/export, full-extraction fallback, error surfacing).
 ## Files Created / Modified
 
 - Created: `lib/ingest/save.ts`, `lib/auth/account-actions.ts`,
-  `lib/feeds/opml.ts` (+ test), `app/(app)/settings/*`, `app/(app)/save/*`,
+  `lib/feeds/opml.ts` (+ test), `app/(app)/profile/page.tsx`,
+  `app/(app)/settings/*`, `app/(app)/save/*`,
   `app/(app)/feeds/opml-import.tsx`, `app/api/feeds/opml/route.ts`,
   `scripts/verify-slice11.ts`
 - Modified: `lib/db/schema.ts`, `lib/ingest/actions.ts`,

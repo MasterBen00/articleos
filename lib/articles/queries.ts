@@ -1,4 +1,15 @@
-import { and, asc, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  isNull,
+  isNotNull,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles, type Article } from "@/lib/db/schema";
 import type { LibraryFilters } from "./filters";
@@ -35,7 +46,7 @@ export interface PagedArticles {
   totalPages: number;
 }
 
-const SUMMARY_COLUMNS = {
+export const SUMMARY_COLUMNS = {
   id: articles.id,
   title: articles.title,
   url: articles.url,
@@ -62,7 +73,7 @@ export async function listArticles(
   return db
     .select(SUMMARY_COLUMNS)
     .from(articles)
-    .where(eq(articles.userId, userId))
+    .where(and(eq(articles.userId, userId), isNull(articles.deletedAt)))
     .orderBy(desc(articles.createdAt));
 }
 
@@ -85,10 +96,16 @@ export async function queryArticlesPage(
   const offset = (safePage - 1) * safePageSize;
   const conds: SQL[] = [eq(articles.userId, userId)];
 
-  // View: default hides archived; archive view shows only archived.
-  if (f.view === "archive") conds.push(eq(articles.isArchived, true));
-  else conds.push(eq(articles.isArchived, false));
-  if (f.view === "favorites") conds.push(eq(articles.isFavorite, true));
+  // View: trash shows only soft-deleted; every other view hides them.
+  if (f.view === "trash") {
+    conds.push(isNotNull(articles.deletedAt));
+  } else {
+    conds.push(isNull(articles.deletedAt));
+    // Default hides archived; archive view shows only archived.
+    if (f.view === "archive") conds.push(eq(articles.isArchived, true));
+    else conds.push(eq(articles.isArchived, false));
+    if (f.view === "favorites") conds.push(eq(articles.isFavorite, true));
+  }
 
   if (f.q) {
     const like = `%${f.q}%`;
@@ -182,7 +199,7 @@ export async function listArticlesForExport(userId: string) {
       createdAt: articles.createdAt,
     })
     .from(articles)
-    .where(eq(articles.userId, userId))
+    .where(and(eq(articles.userId, userId), isNull(articles.deletedAt)))
     .orderBy(desc(articles.createdAt));
 
   return rows.map((r) => {
@@ -219,7 +236,13 @@ export async function listCategories(userId: string): Promise<string[]> {
   const rows = await db
     .selectDistinct({ category: articles.category })
     .from(articles)
-    .where(and(eq(articles.userId, userId), sql`${articles.category} is not null`));
+    .where(
+      and(
+        eq(articles.userId, userId),
+        isNull(articles.deletedAt),
+        sql`${articles.category} is not null`,
+      ),
+    );
   return rows
     .map((r) => r.category)
     .filter((c): c is string => Boolean(c))
@@ -233,6 +256,7 @@ export async function listTagsWithCounts(userId: string): Promise<Facet[]> {
     from ${articles}, jsonb_array_elements_text(${articles.tags}) as tag
     where ${articles.userId} = ${userId}
       and ${articles.isArchived} = false
+      and ${articles.deletedAt} is null
       and ${articles.tags} is not null
     group by tag
   `);
@@ -251,7 +275,13 @@ export async function listCategoriesWithCounts(
       count: sql<number>`count(*)::int`,
     })
     .from(articles)
-    .where(and(eq(articles.userId, userId), eq(articles.isArchived, false)))
+    .where(
+      and(
+        eq(articles.userId, userId),
+        eq(articles.isArchived, false),
+        isNull(articles.deletedAt),
+      ),
+    )
     .groupBy(articles.category);
   return sortFacets(rows.map((r) => ({ name: r.name, count: Number(r.count) })));
 }
@@ -264,7 +294,13 @@ export async function listSourcesWithCounts(userId: string): Promise<Facet[]> {
       count: sql<number>`count(*)::int`,
     })
     .from(articles)
-    .where(and(eq(articles.userId, userId), eq(articles.isArchived, false)))
+    .where(
+      and(
+        eq(articles.userId, userId),
+        eq(articles.isArchived, false),
+        isNull(articles.deletedAt),
+      ),
+    )
     .groupBy(articles.siteName);
   return sortFacets(rows.map((r) => ({ name: r.name, count: Number(r.count) })));
 }
@@ -294,7 +330,7 @@ export async function getLibraryStats(userId: string): Promise<LibraryStats> {
       totalReadSeconds: sql<number>`coalesce(sum(${articles.totalReadSeconds}), 0)::int`,
     })
     .from(articles)
-    .where(eq(articles.userId, userId));
+    .where(and(eq(articles.userId, userId), isNull(articles.deletedAt)));
 
   return (
     row ?? {
@@ -321,7 +357,13 @@ export async function getArticle(
   const [row] = await db
     .select()
     .from(articles)
-    .where(and(eq(articles.id, id), eq(articles.userId, userId)))
+    .where(
+      and(
+        eq(articles.id, id),
+        eq(articles.userId, userId),
+        isNull(articles.deletedAt),
+      ),
+    )
     .limit(1);
   return row ?? null;
 }

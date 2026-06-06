@@ -9,13 +9,15 @@ import {
 import { parseLibraryFilters, hasActiveFilters } from "@/lib/articles/filters";
 import { filtersToSearchParams } from "@/lib/articles/serialize";
 import { listSavedSearches } from "@/lib/articles/saved-searches";
+import { listCollectionsWithCounts } from "@/lib/articles/collections";
 import { getRecommendations } from "@/lib/recommend/recommend";
 import { AddArticleForm } from "../components/add-article-form";
-import { ArticleCard } from "../components/article-card";
 import { RecommendationsSection } from "./components/recommendations";
 import { LibraryControls } from "./components/library-controls";
 import { LibraryShortcuts } from "./components/library-shortcuts";
 import { SavedSearches } from "./components/saved-searches";
+import { LibrarySelection } from "./components/library-selection";
+import { TrashList } from "./components/trash-list";
 import { OverviewBand } from "./components/overview-band";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +67,7 @@ export default async function LibraryPage({
   const filtering = hasActiveFilters(filters);
   const page = parsePage(rawSearchParams.page);
 
-  const [articlesPage, recs, stats, categories, savedSearches] =
+  const [articlesPage, recs, stats, categories, savedSearches, collections] =
     await Promise.all([
       queryArticlesPage(userId, filters, page, PAGE_SIZE),
       filtering
@@ -74,16 +76,20 @@ export default async function LibraryPage({
       getLibraryStats(userId),
       listCategories(userId),
       listSavedSearches(userId),
+      listCollectionsWithCounts(userId),
     ]);
 
   const currentQuery = filtersToSearchParams(filters);
+  const isTrash = filters.view === "trash";
 
   const heading =
     filters.view === "favorites"
       ? "Favorites"
       : filters.view === "archive"
         ? "Archive"
-        : "Your library";
+        : isTrash
+          ? "Trash"
+          : "Your library";
 
   const start = articlesPage.total === 0 ? 0 : (articlesPage.page - 1) * PAGE_SIZE + 1;
   const end = Math.min(articlesPage.total, start + articlesPage.items.length - 1);
@@ -130,19 +136,22 @@ export default async function LibraryPage({
 
         {articlesPage.items.length === 0 ? (
           <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-            {filtering
-              ? "No articles match these filters."
-              : "No articles yet. Paste a URL above, or subscribe to a feed."}
+            {isTrash
+              ? "Trash is empty."
+              : filtering
+                ? "No articles match these filters."
+                : "No articles yet. Paste a URL above, or subscribe to a feed."}
           </p>
         ) : (
           <>
-            <ul className="flex flex-col gap-3">
-              {articlesPage.items.map((article) => (
-                <li key={article.id}>
-                  <ArticleCard article={article} />
-                </li>
-              ))}
-            </ul>
+            {isTrash ? (
+              <TrashList items={articlesPage.items} />
+            ) : (
+              <LibrarySelection
+                articles={articlesPage.items}
+                collections={collections.map((c) => ({ id: c.id, name: c.name }))}
+              />
+            )}
 
             {articlesPage.totalPages > 1 && (
               <nav className="mt-6 flex items-center justify-between gap-3 text-sm">

@@ -17,8 +17,12 @@ export async function enrichPending(
   if (!isAIConfigured()) return { enriched: 0 };
 
   const where = userId
-    ? and(eq(articles.userId, userId), isNull(articles.enrichedAt))
-    : isNull(articles.enrichedAt);
+    ? and(
+        eq(articles.userId, userId),
+        isNull(articles.enrichedAt),
+        isNull(articles.deletedAt),
+      )
+    : and(isNull(articles.enrichedAt), isNull(articles.deletedAt));
 
   const pending = await db
     .select({ id: articles.id, userId: articles.userId })

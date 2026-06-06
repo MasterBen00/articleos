@@ -1,4 +1,4 @@
-import { and, eq, ne, isNotNull } from "drizzle-orm";
+import { and, eq, ne, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
 import { cosineSimilarity } from "./score";
@@ -50,6 +50,7 @@ export async function getRelated(
         eq(articles.userId, userId),
         ne(articles.id, articleId),
         isNotNull(articles.embedding),
+        isNull(articles.deletedAt),
       ),
     );
 

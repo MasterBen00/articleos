@@ -16,16 +16,19 @@ library, with citations to the source articles.
 - Work with embeddings when available; degrade to keyword search otherwise.
 - Support conversational follow-up questions during the current session.
 - Stream answers so the UI responds before the full completion finishes.
+- Ask over highlights or article notes.
+- Scope retrieval by collection, tag, category, or source.
 - Stay per-user scoped and handle AI failures gracefully.
 
 ## Technical Design
 
 - **`lib/chat/prompt.ts`** - `buildChatPrompt(question, contexts, history)`:
   keeps answers source-grounded while including prior Q&A for follow-ups.
-- **`lib/chat/retrieve.ts`** - `retrieveContext(userId, query, k=5, history)`:
+- **`lib/chat/retrieve.ts`** - `retrieveContext(userId, query, k=5, history, scope)`:
   embed the current question plus recent conversation context and rank the
   user's articles; if no embed model (or embedding fails), fall back to keyword
-  search over title, summary, and text.
+  search over title, summary, notes, and text. Highlight and note modes use
+  their own owner-scoped retrieval paths.
 - **`app/api/ask/stream/route.ts`** - auth + rate-limit protected SSE endpoint:
   retrieve contexts, emit `sources`, stream answer tokens, then emit `done` or
   `error`.
@@ -37,11 +40,13 @@ library, with citations to the source articles.
 - Embedding + keyword retrieval.
 - Streaming cited answers.
 - Multi-turn session chat in the `/ask` UI.
+- Retrieval mode and facet controls for library/highlights/notes and
+  collection/tag/category/source scopes.
 - Unit/component coverage for prompt history and streaming UI behavior.
 
 ## Remaining Work
 
-No required work for the shipped scope. Persisted chat history is still future work.
+No required work for the shipped scope.
 
 ## Database Changes
 
@@ -64,6 +69,5 @@ None (chat is not persisted).
 
 ## Future Improvements
 
-- Persisted chat history
 - Retrieval re-ranking
 - In-reader citation jumps

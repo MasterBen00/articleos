@@ -13,13 +13,15 @@ be generated on demand, streamed live, and persisted for later visits.
 
 - Generate a summary when none exists.
 - Stream live summary tokens in the reader.
+- Choose brief, detailed, or ELI5 summary style for streamed summaries.
 - Persist the finished summary and which model produced it.
 - Show the stored summary on later visits.
 - Stay per-user scoped and degrade gracefully when AI is unavailable.
 
 ## Technical Design
 
-- **`lib/ai/summarize.ts`** - summary prompt construction and text truncation.
+- **`lib/ai/summarize.ts`** - summary prompt construction, style prompts, and
+  text truncation.
 - **`app/api/summary/stream/route.ts`** - auth + rate-limit protected SSE route:
   load owned article, stream tokens from `provider.completeStream(...)`, then
   persist `summary`, `summaryModel`, and `summarizedAt`.
@@ -31,6 +33,8 @@ be generated on demand, streamed live, and persisted for later visits.
 - On-demand generation + persistence.
 - Reader display.
 - Live streaming summary generation in the reader.
+- Adjustable summary style selector: brief persists as the canonical article
+  summary; detailed and ELI5 stream as alternate reader views.
 - Graceful configuration/provider failure handling.
 
 ## Remaining Work
@@ -50,5 +54,4 @@ No required work for the shipped scope.
 ## Future Improvements
 
 - Edit summary
-- Choose length
 - Auto-summarize on ingestion once background strategy allows it

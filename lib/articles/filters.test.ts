@@ -22,6 +22,11 @@ describe("parseLibraryFilters", () => {
     expect(hasActiveFilters(f)).toBe(true);
   });
 
+  it("parses the trash view", () => {
+    expect(parseLibraryFilters({ view: "trash" }).view).toBe("trash");
+    expect(hasActiveFilters(parseLibraryFilters({ view: "trash" }))).toBe(true);
+  });
+
   it("reads and trims values", () => {
     const f = parseLibraryFilters({
       q: "  hello ",

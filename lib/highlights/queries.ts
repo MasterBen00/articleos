@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles, highlights, type Highlight } from "@/lib/db/schema";
 
@@ -46,7 +46,7 @@ export async function listAllHighlights(
     })
     .from(highlights)
     .innerJoin(articles, eq(highlights.articleId, articles.id))
-    .where(eq(highlights.userId, userId))
+    .where(and(eq(highlights.userId, userId), isNull(articles.deletedAt)))
     .orderBy(asc(articles.title), asc(highlights.createdAt))
     .then((rows) =>
       rows.map((r) => ({

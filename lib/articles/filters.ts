@@ -1,5 +1,5 @@
 export type LibraryStatus = "unread" | "reading" | "read";
-export type LibraryView = "all" | "favorites" | "archive";
+export type LibraryView = "all" | "favorites" | "archive" | "trash";
 export type LibrarySort = "newest" | "oldest" | "recent" | "most-read";
 
 export interface LibraryFilters {
@@ -36,7 +36,10 @@ export function parseLibraryFilters(params: RawParams): LibraryFilters {
     tag: one(params.tag),
     source: one(params.source),
     feed: one(params.feed),
-    view: view === "favorites" || view === "archive" ? view : "all",
+    view:
+      view === "favorites" || view === "archive" || view === "trash"
+        ? view
+        : "all",
     sort:
       sort === "oldest" || sort === "recent" || sort === "most-read"
         ? sort

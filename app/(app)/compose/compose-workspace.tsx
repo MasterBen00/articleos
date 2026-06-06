@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { composeAction, type ComposeResult } from "@/lib/compose/actions";
+import { createComposeDocument } from "@/lib/compose/document-actions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 interface Option {
   id: string;
@@ -19,7 +21,10 @@ const ACTIONS: { kind: string; label: string; needsTwo: boolean }[] = [
 export function ComposeWorkspace({ options }: { options: Option[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<ComposeResult | null>(null);
+  const [title, setTitle] = useState("");
   const [pending, start] = useTransition();
+  const [savePending, saveStart] = useTransition();
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -33,7 +38,21 @@ export function ComposeWorkspace({ options }: { options: Option[] }) {
   function run(kind: string) {
     const ids = Array.from(selected);
     setResult(null);
+    setSavedId(null);
     start(async () => setResult(await composeAction(kind, ids)));
+  }
+
+  function save() {
+    if (!result?.ok) return;
+    saveStart(async () => {
+      const id = await createComposeDocument({
+        title: title || `${result.kind} composition`,
+        kind: result.kind,
+        articleIds: result.articleIds,
+        content: result.output,
+      });
+      setSavedId(id);
+    });
   }
 
   const count = selected.size;
@@ -91,6 +110,26 @@ export function ComposeWorkspace({ options }: { options: Option[] }) {
 
       {result?.ok === true && (
         <div className="rounded-md border bg-muted/40 p-4">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+            <Input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Composition title"
+            />
+            <Button
+              type="button"
+              size="sm"
+              disabled={savePending}
+              onClick={save}
+            >
+              {savePending ? "Saving..." : "Save"}
+            </Button>
+          </div>
+          {savedId && (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Saved. Open it from the saved compositions list.
+            </p>
+          )}
           <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">
             {result.output}
           </pre>

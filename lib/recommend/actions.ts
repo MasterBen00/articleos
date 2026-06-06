@@ -42,7 +42,11 @@ export async function refreshRecommendationsAction(): Promise<RefreshResult> {
     })
     .from(articles)
     .where(
-      and(eq(articles.userId, session.user.id), isNull(articles.embedding)),
+      and(
+        eq(articles.userId, session.user.id),
+        isNull(articles.embedding),
+        isNull(articles.deletedAt),
+      ),
     )
     .limit(BATCH);
 

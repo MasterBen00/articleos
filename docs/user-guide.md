@@ -1,249 +1,560 @@
 # ArticleOS - User Guide
 
-A plain-language guide to what ArticleOS does and how to use it.
+ArticleOS is a private AI-assisted reading workspace. You save articles and
+other reading material, read them in a clean reader, organize them into a useful
+library, remember highlights and notes, ask questions over your saved knowledge,
+compose new writing from sources, and export or share selected outputs.
 
-## What is ArticleOS?
+Everything is scoped to your account unless you explicitly create a public share
+link.
 
-ArticleOS is your personal read-it-later library with a smart assistant. You
-save articles from the web, read them in a clean clutter-free view, and the app
-uses your reading history to help you organize, recall, and explore what you
-saved.
+## Core Workflow
 
-It can help you:
+The app is built around this loop:
 
-- save from many sources (links, RSS, imports, PDFs/EPUBs, YouTube, email)
-- keep a tidy private library with ranked search, filters, favorites, and archive
-- read comfortably — your own fonts, spacing, themes, and a listen-aloud mode
-- remember where you left off
-- highlight important passages (in color), tag, and take notes
-- summarize and tag articles, and turn reading into outlines or comparisons
-- recommend what to read next (and learn from your feedback)
-- answer questions using your own saved reading
-- export everything back out as Markdown or CSV
+```text
+collect -> organize -> read -> remember -> synthesize -> share/export
+```
 
-Everything is private to your account.
+- **Collect:** save URLs, RSS items, imports, documents, YouTube transcripts,
+  browser-extension saves, and email-ingested links.
+- **Organize:** use search, filters, saved searches, browse pages, collections,
+  archive, favorites, trash, manual tags, and notes.
+- **Read:** open clean article pages with reader settings, focus mode, TTS, and
+  reading progress memory.
+- **Remember:** highlight passages, add highlight notes, generate flashcards,
+  and review spaced-repetition cards.
+- **Synthesize:** ask questions, generate summaries, digest briefings, compose
+  outlines/syntheses/comparisons, and inspect knowledge connections.
+- **Share/export:** create read-only public article/composition links and export
+  library or highlights as portable files.
 
-## 1. Getting started
+## Accounts, Profile, And Admins
 
-1. Open the app in your browser.
-2. Create an account with your email and password.
-3. You will land in your Library.
-4. Sign in later with the same account whenever you return.
+### Sign Up And Sign In
 
-## 2. Saving articles
+Create an account with email and password. Sign in later with the same
+credentials. Credentials auth is currently the only login method; OAuth and
+email recovery flows are deferred.
 
-You can add reading in many ways:
+### Profile
 
-- Paste a link into the Library page and click `Save`.
-- Use the quick-save bookmarklet, or the **browser extension** (see the
-  `extension/` folder), to save the page you're on.
-- Open the `Save` page to:
-  - paste multiple URLs, one per line
-  - **import** your existing library from Pocket, Instapaper, or Readwise
-    (upload or paste the export file)
-  - **upload a PDF or EPUB** and read it like an article
-  - paste a **YouTube** link to save its transcript
-- Subscribe to RSS/Atom feeds so new items arrive automatically.
-- Turn on **save-by-email** (optional setup) and forward newsletters in.
+Open `Profile` from the top navigation to manage your identity and account
+basics.
 
-ArticleOS fetches the page and stores a clean readable copy.
+Profile shows:
 
-## 3. Reading
+- display name and email
+- saved/read/collection/review metrics
+- shortcuts to collections, compositions, review, and jobs
+- display-name form
+- password-change form
+- reading-memory summary
 
-Open any article from your library to use the reader.
+If you set a display name, the top navigation shows your name instead of your
+email.
 
-- The article opens in a clean view without page clutter.
-- ArticleOS remembers where you left off and resumes near that spot.
-- Your reading time and scroll depth are tracked so articles can show as
-  `Unread`, `Reading`, or `Read`.
-- There is always a link back to the original source page.
+### Settings
 
-### Listen mode
+Open `Settings` for preferences and data management:
 
-Click `▶ Listen` at the top of an article to have it read aloud. You can pause,
-resume, stop, and change the speed. (This uses your browser's built-in voices,
-so no setup is needed.)
+- reader font size, line height, width, font family, and theme
+- quick-save bookmarklet
+- library exports
+- highlights exports
+- account deletion
 
-### Make it comfortable
+### Admin Panel
 
-- **Fonts, size, spacing, width, and theme** are set once in `Settings →
-  Reading` and apply to every article — including a warm **Sepia** reading theme.
-- **Focus mode**: click `Focus` (or press `f`) to hide everything except the
-  article. Press `Esc` to leave.
+Admins see `Admin` in the navigation. Admin access comes from either:
 
-### Look things up
+- `users.role = "admin"` in the database
+- an email listed in the `ADMIN_EMAILS` environment variable
 
-Select a word or phrase in the article and, alongside the highlight colors, you
-can **Define** it (dictionary) or **Translate** it — each opens in a new tab.
+The Admin page can:
 
-### Your own tags and notes
+- list users and their account/data counts
+- promote or demote users
+- disable or enable user sign-in
+- delete users
 
-Below the article you can add your **own tags** and keep a freeform **note** for
-that article. (Re-running AI analysis will replace the tags.)
+Admin actions include guardrails so you cannot disable, demote, or delete your
+own active admin account from the panel.
 
-Reader shortcuts:
+## Saving Content
 
-- `u` or `Esc` goes back to the library
-- `f` toggles focus mode
-- `s` stars the article
-- `e` archives the article
+### Save A URL
 
-## 4. Highlights and notes
+Paste a URL into the Library page and submit it. ArticleOS fetches the page,
+extracts readable content, sanitizes HTML, stores article text, and queues AI
+enrichment when AI is configured.
 
-To highlight something:
+### Save Page
 
-1. Select text in the article.
-2. Pick a **color** from the floating popup.
+Open `Save` for broader capture options:
 
-Saved highlights work in two places:
+- paste multiple URLs, one per line
+- import Pocket HTML exports
+- import Instapaper, Readwise, or generic CSV exports
+- upload PDF files
+- upload EPUB files
+- paste YouTube links and transcripts
 
-- they appear inline inside the article (in your chosen color) when possible
-- they also appear in the Highlights panel below the article
+### Browser Extension
 
-From the panel, you can add or edit a note, or delete a highlight.
+The MV3 extension lives under `extension/`. It reuses the app save flow so you
+can save the current browser page with one action.
 
-The **Highlights** page (in the top nav) shows all your highlights across every
-article in one place, and lets you **export** them as Markdown or CSV.
+### Bookmarklet
 
-## 5. Organizing your library
+Settings includes a quick-save bookmarklet. Drag it to your bookmarks bar and
+click it on any article page to open ArticleOS with the current URL prefilled.
 
-On the Library page you can:
+### RSS And Feeds
 
-- switch between `All`, `Favorites`, and `Archive`
-- search your library (results are ranked, with matching snippets)
-- press `/` to jump to search
-- filter by reading status, category, tag, or source
+Open `Feeds` to subscribe to RSS or Atom sources.
+
+You can:
+
+- add feed URLs
+- refresh one feed or all feeds
+- import OPML
+- export OPML
+- mute noisy feeds
+- configure include/exclude keyword save rules
+- open a feed-specific library view
+
+If a feed refresh fails, ArticleOS stores and displays the latest feed error.
+
+### Save By Email
+
+If configured by the operator, the email ingestion webhook can receive parsed
+email payloads from a provider. The sender email must match a registered user.
+Links in the email body are saved to that user library.
+
+## Library
+
+The Library page is the main workspace.
+
+You can:
+
+- save a new URL
+- see reading stats
+- continue reading started articles
+- browse recommendations
+- search the library
+- filter by status, category, tag, source, feed, favorites, archive, or trash
 - sort by newest, oldest, recently read, or most time read
-- **save a search** you use often and re-run it with one click
-- use per-article actions to star, archive, delete, or mark read/unread
+- save reusable searches
+- select multiple articles for bulk actions
 
-Use the **Browse** page to explore your library by tag, category, or source.
+### Reading Status
 
-The library is paginated, so larger collections stay fast and easy to browse.
+ArticleOS derives reading status from reading memory:
 
-Library shortcuts:
+- `Unread`: not opened yet
+- `Reading`: opened but not deeply read
+- `Read`: reached the configured scroll-depth threshold
 
+Manual controls can also mark articles read or unread.
+
+### Favorites And Archive
+
+Use favorites for important articles. Use archive to hide articles from the main
+library without deleting them.
+
+### Trash
+
+Deleting an article moves it to Trash instead of permanently removing it.
+
+In the Trash view, you can:
+
+- restore articles
+- delete forever
+
+Trashed articles are hidden from normal library surfaces, reader routes, search,
+recommendations, Ask, related articles, dashboard stats, digest, highlights, and
+connections.
+
+### Bulk Actions
+
+Select articles in the Library to:
+
+- archive
+- mark read
+- mark unread
+- move to trash
+- add to a collection
+
+### Keyboard Shortcuts
+
+In the Library:
+
+- `/` focuses search
 - `j` moves focus to the next article
 - `k` moves focus to the previous article
 - `Enter` opens the focused article
 
-## 6. AI features
+## Collections And Browse
 
-If AI is configured, ArticleOS adds richer help to your reading.
+### Collections
 
-### Reader insights
+Open `Collections` to create manual reading lists. Examples:
 
-Inside the reader you can:
+- To read this week
+- Project research
+- Newsletter backlog
+- Writing sources
+
+You can add articles to collections from:
+
+- the reader collection control
+- the library bulk-selection toolbar
+- the connections cluster action
+
+### Browse
+
+Open `Browse` to explore your library by:
+
+- tags
+- categories
+- sources
+
+Browse pages are useful when the library grows and you want a facet-first view
+instead of a search-first view.
+
+## Reader
+
+Open any article to enter the reader.
+
+The reader provides:
+
+- clean sanitized article HTML
+- source link
+- reading progress tracking
+- AI insights
+- TTS listen mode
+- focus mode
+- highlights
+- manual tags
+- article notes
+- collections
+- public share link controls
+- related articles
+
+### Reader Preferences
+
+Set reader preferences in `Settings`:
+
+- font size
+- line height
+- column width
+- font family
+- theme, including sepia
+
+Preferences apply server-side when the article loads.
+
+### Listen Mode
+
+Use `Listen` to read the article aloud with browser text-to-speech. You can
+play, pause, stop, and adjust speed.
+
+### Focus Mode
+
+Use `Focus` or press `f` to hide app chrome and reader side controls. Press
+`Esc` to leave focus mode.
+
+### Selection Tools
+
+Select text in the reader to:
+
+- highlight with a color
+- define the selection in a dictionary
+- translate the selection
+
+### Reader Shortcuts
+
+In the reader:
+
+- `u` or `Esc` goes back to the Library
+- `f` toggles focus mode
+- `s` toggles favorite
+- `e` toggles archive
+
+## Highlights, Notes, And Review
+
+### Highlights
+
+Select text and choose a color from the popup. Saved highlights appear:
+
+- inline in the reader when they can be reapplied
+- in the article highlights panel
+- on the global `Highlights` page
+
+Each highlight can have its own note.
+
+### Highlight Workspace
+
+Open `Highlights` to see all highlights across your library. You can export
+highlights as Markdown or CSV.
+
+### Article Tags And Notes
+
+Below the article, you can edit:
+
+- manual tags
+- a freeform article note
+
+AI re-analysis can replace article tags, so keep personal context in the note
+field when you want it to persist independently.
+
+### Review Flashcards
+
+Open `Review` to turn highlights into flashcards.
+
+Workflow:
+
+1. Click `Build from highlights`.
+2. Study due cards.
+3. Reveal the answer.
+4. Rate the answer as `again`, `hard`, `good`, or `easy`.
+
+The rating updates the next due date with a simple spaced-repetition schedule.
+
+## AI Features
+
+AI is optional. Without AI configuration, ArticleOS still works for saving,
+reading, organizing, highlighting, exports, feeds, and account flows.
+
+When AI is configured, it powers:
+
+- reader summaries
+- article tagging and classification
+- embeddings
+- recommendations
+- related articles
+- Ask
+- digest overviews
+- briefings
+- Compose
+- knowledge connections
+
+### Reader Insights
+
+Reader insights can:
 
 - stream a live summary
-- re-summarize an article
-- run full AI analysis for summary, tags, category, and embedding data
+- generate `Brief`, `Detailed`, or `ELI5` summary styles
+- run full analysis for summary, category, tags, and embeddings
+
+Brief summaries update the canonical saved article summary. Detailed and ELI5
+summaries stream as alternate reader views.
 
 ### Recommendations
 
-The library shows:
+The Library can show:
 
-- `Continue reading` for things you already started
-- `Recommended` for articles that fit your reading patterns
+- continue-reading articles
+- recommended articles
 
-On each recommendation you can tap **More**, **Less**, or **Hide** to steer what
-you get suggested next.
+Feedback controls let you mark recommendations as:
+
+- more like this
+- less like this
+- not interested
+
+### Ask Your Reading
+
+Open `Ask` to ask questions grounded in your saved reading.
+
+Ask supports:
+
+- streaming answers
+- citations to source articles
+- persisted conversations
+- follow-up context
+- library retrieval
+- highlight retrieval
+- note retrieval
+- collection scope
+- tag scope
+- category scope
+- source scope
+
+If sources do not contain the answer, Ask should say there is not enough saved
+reading.
+
+### Digest And Briefings
+
+Open `Digest` to build a recent reading digest. Filters include:
+
+- time window
+- all/unread/favorites scope
+- category
+- tag
+- source
+
+Generating an AI overview saves the result to `Briefings`, where you can revisit
+past briefing snapshots.
 
 ### Compose
 
-The `Compose` page turns saved reading into new output: pick a few articles and
-generate an **outline**, a **synthesis** across them, or a **comparison**.
+Open `Compose` to turn saved reading into new writing.
 
-### Related articles
+Supported actions:
 
-At the bottom of the reader, ArticleOS can show saved articles on similar topics.
+- outline
+- synthesis
+- comparison
 
-### Ask your reading
+After generating output, you can:
 
-Open the `Ask` page and type a question in plain English.
+- save it as a composition
+- edit it later at `/compose/[id]`
+- save new versions
+- view version history
+- create or revoke a public composition share link
 
-ArticleOS will:
+### Connections
 
-- search your own saved reading
-- answer using those saved articles
-- cite the articles it used
-- stream the answer live as it is generated
-- keep the current conversation going so follow-up questions work naturally
+Open `Connections` to inspect article relationships inferred from embeddings.
 
-### Digest
+The page includes:
 
-The `Digest` page shows recent articles and can generate an overview of their
-main themes. You can shape it by time window, scope (unread / favorites / all),
-and by category, tag, or source.
+- category, tag, and source filters
+- graph visualization
+- similarity scores
+- explanations such as shared tags or shared category
+- a save-cluster-as-collection action
 
-## 7. Following sources with feeds
+## Sharing And Export
 
-Use the `Feeds` page to subscribe to RSS or Atom feeds.
+### Public Article Links
 
-You can:
+In the reader, use `Public share` to create a read-only public article link.
+Revoke it from the same control when you no longer want it public.
 
-- subscribe to a feed URL
-- refresh feeds manually
-- import subscriptions from OPML
-- export your current subscriptions to OPML
-- **mute** a noisy feed (keep the subscription but stop importing)
-- set **keyword rules** so only matching items are saved (or skip unwanted ones)
-- jump to a feed's saved articles
+### Public Composition Links
 
-If a feed has a problem, ArticleOS will show an error on that feed entry.
+Saved compositions can also be shared publicly. Public composition links expose
+the current saved content, not the private source library.
 
-## 8. Dashboard
+### Library Export
 
-The `Dashboard` page gives you a quick picture of your reading:
+Settings offers library exports as:
 
-- totals
+- Markdown
+- CSV
+- Obsidian Markdown
+- Notion CSV
+- Readwise CSV
+
+### Highlight Export
+
+Highlights can be exported as:
+
+- Markdown
+- CSV
+
+## Dashboard
+
+Open `Dashboard` for a quick reading overview:
+
+- total library stats
 - recent activity
 - top categories
 - top sources
 - top tags
 
-## 9. Settings
+## Jobs And Operations
 
-On the `Settings` page you can:
+Open `Jobs` to inspect background enrichment work.
 
-- change your display name
-- change your password
-- set your **reading preferences** — text size, line spacing, column width,
-  font, and reading theme (with a live preview)
-- get the quick-save bookmarklet
-- **export your data** — your library and your highlights, as Markdown or CSV
-- delete your account
+The Jobs page shows:
 
-## Quick reference
+- pending jobs
+- retrying jobs
+- running jobs
+- failed jobs
+- completed jobs
+- recent job rows
+- attempts and max attempts
+- next run time
+- latest error
 
-| I want to... | Where |
+Actions:
+
+- drain due jobs
+- rescue stale running jobs
+- retry failed jobs
+
+## Admin
+
+Open `Admin` when your account has admin access.
+
+The Admin page shows:
+
+- users
+- roles
+- disabled status
+- article counts
+- highlight counts
+- collection counts
+- compose document counts
+- joined date
+
+Admin actions:
+
+- promote user to admin
+- demote admin to user
+- disable sign-in
+- re-enable sign-in
+- delete user and their cascaded data
+
+Admin access can be bootstrapped with `ADMIN_EMAILS` in `.env.local`.
+
+## Quick Reference
+
+| I want to... | Go to |
 |--------------|-------|
-| Save a link | Library, `Save`, bookmarklet, or browser extension |
-| Import from Pocket/Instapaper/Readwise | `Save` page |
-| Read a PDF/EPUB or a YouTube transcript | `Save` page |
-| Read cleanly | open any article |
-| Listen to an article | `▶ Listen` in the reader |
-| Read without distractions | `Focus` in the reader (or press `f`) |
-| Change text size / font / theme | `Settings → Reading` |
-| Highlight text (with colors) | reader selection -> pick a color |
-| Define or translate a selection | reader selection -> `Define` / `Translate` |
-| See all my highlights / export them | `Highlights` page |
-| Add my own tags or a note | below the article in the reader |
-| Find something | library search, filters, or `Browse` |
-| Turn reading into an outline/summary | `Compose` page |
-| Star or archive | article card or reader controls |
-| Get a summary | reader insights |
-| Ask a question | `Ask` page |
-| Follow a site | `Feeds` page |
-| Export my data | `Settings` |
-| See reading stats | `Dashboard` |
-| Change account settings | `Settings` |
+| Save one URL | `Library` |
+| Save many URLs | `Save` |
+| Import Pocket/Instapaper/Readwise | `Save` |
+| Upload PDF/EPUB | `Save` |
+| Save YouTube transcript | `Save` |
+| Subscribe to feeds | `Feeds` |
+| Read cleanly | open an article |
+| Listen to an article | reader `Listen` |
+| Change reader appearance | `Settings` |
+| Highlight text | select text in reader |
+| See all highlights | `Highlights` |
+| Review highlights | `Review` |
+| Add article notes | reader note editor |
+| Organize manually | `Collections` |
+| Search and filter | `Library` |
+| Browse facets | `Browse` |
+| Ask questions | `Ask` |
+| Generate digest | `Digest` |
+| Revisit briefings | `Briefings` |
+| Compose writing | `Compose` |
+| Edit saved composition | `Compose` -> saved item |
+| Explore connections | `Connections` |
+| Share an article | reader `Public share` |
+| Share a composition | composition editor |
+| Export library | `Settings` |
+| Export highlights | `Highlights` or `Settings` |
+| View stats | `Dashboard` |
+| Change profile/password | `Profile` |
+| Inspect jobs | `Jobs` |
+| Manage users | `Admin` |
 
 ## Tips
 
-- The more you save, the better recommendations and Ask results become.
-- Highlights are useful even without notes because they reappear in the reader.
-- Try Sepia + a larger serif font in `Settings → Reading` for long-form reading.
-- Listen mode is great for long articles while you do something else.
-- You do not need to organize everything immediately; search, filters, archive,
-  and favorites make cleanup easy later.
+- Save first, organize later. Search, filters, archive, collections, and trash
+  make cleanup safe.
+- Use notes for personal interpretation and highlights for exact source quotes.
+- Use collections to scope Ask and Compose to a project.
+- Build flashcards from highlights after a reading session.
+- Use Connections to discover clusters worth turning into collections.
+- Use Briefings for weekly or project-level summaries.
+- Use exports regularly if you want a portable backup.

@@ -5,6 +5,12 @@ import {
   getConversationWithMessages,
   listConversations,
 } from "@/lib/chat/conversations";
+import {
+  listCategories,
+  listSourcesWithCounts,
+  listTagsWithCounts,
+} from "@/lib/articles/queries";
+import { listCollectionsWithCounts } from "@/lib/articles/collections";
 import { AskChat, type Turn } from "./ask-chat";
 import { ConversationList } from "./conversation-list";
 
@@ -28,9 +34,14 @@ export default async function AskPage({
 
   const activeId = one((await searchParams).c);
 
-  const [conversations, active] = await Promise.all([
+  const [conversations, active, collections, categories, tags, sources] =
+    await Promise.all([
     listConversations(userId),
     activeId ? getConversationWithMessages(activeId, userId) : Promise.resolve(null),
+    listCollectionsWithCounts(userId),
+    listCategories(userId),
+    listTagsWithCounts(userId),
+    listSourcesWithCounts(userId),
   ]);
 
   // Pair stored messages (user → assistant) into chat turns for initial state.
@@ -78,6 +89,13 @@ export default async function AskPage({
             key={resolvedActiveId ?? "new"}
             initialTurns={initialTurns}
             conversationId={resolvedActiveId}
+            collections={collections.map((collection) => ({
+              id: collection.id,
+              name: collection.name,
+            }))}
+            categories={categories}
+            tags={tags.map((tag) => tag.name)}
+            sources={sources.map((source) => source.name)}
           />
         </div>
       </div>

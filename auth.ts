@@ -41,12 +41,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = await getUserByEmail(email);
         if (!user) return null;
+        if (user.disabledAt) return null;
 
         const ok = await verifyPassword(password, user.passwordHash);
         if (!ok) return null;
 
         // Returned object is encoded into the JWT (see callbacks below).
-        return { id: user.id, email: user.email, name: user.name };
+        const envAdmins = (process.env.ADMIN_EMAILS ?? "")
+          .split(",")
+          .map((item) => item.trim().toLowerCase())
+          .filter(Boolean);
+        const role =
+          user.role === "admin" || envAdmins.includes(user.email.toLowerCase())
+            ? "admin"
+            : user.role;
+        return { id: user.id, email: user.email, name: user.name, role };
       },
     }),
   ],
@@ -55,6 +64,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.role =
+          "role" in user && typeof user.role === "string" ? user.role : null;
       }
       return token;
     },
@@ -62,6 +73,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     session({ session, token }) {
       if (token.id && session.user) {
         session.user.id = token.id as string;
+        session.user.role = typeof token.role === "string" ? token.role : null;
       }
       return session;
     },

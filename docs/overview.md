@@ -22,7 +22,7 @@ uses that memory plus local/remote AI to improve what they read next.
 
 ## Current status
 
-**Slices 1-20 are complete and verified.**
+**Slices 1-23 are complete and verified.**
 
 - **Slices 1-7** deliver the core loop: article ingestion, authentication,
   reading memory, recommendations, RSS, and LangGraph enrichment.
@@ -47,10 +47,18 @@ uses that memory plus local/remote AI to improve what they read next.
   upload, a browser extension, a save-by-email webhook, and YouTube transcripts.
 - **Slice 20** enriches reading: listen mode (TTS), reader fonts + sepia theme,
   manual tags + per-article notes, and a focus mode with selection Define/Translate.
+- **Slice 21** adds organization: collections, bulk library actions, and trash.
+- **Slice 22** completes the open-work batch: highlight flashcards, adjustable
+  summaries, saved briefings, knowledge connections, public share links, and
+  Obsidian/Notion/Readwise-oriented exports.
+- **Slice 23** adds research operations and durable knowledge work: a jobs
+  dashboard, saved/versioned Compose documents, scoped Ask over highlights/notes,
+  and an upgraded connections graph.
 
-Backlog items 1-10 (Slices 15-18), Capture (13-17, Slice 19), and the Reading
-experience group (18-21, Slice 20) have shipped. What remains is deferred
-credential-dependent work (OAuth, email login) and deployment, in
+Backlog items 1-10, Capture (13-17), Reading experience (18-21),
+Organization (22-24), Intelligence (25-28), and Sharing/output (29-30) have
+shipped, along with Slice 23 research operations (31-34). What remains is
+deferred credential-dependent work (OAuth, email login) and deployment, in
 `docs/backlog.md`.
 
 ## How the product is built

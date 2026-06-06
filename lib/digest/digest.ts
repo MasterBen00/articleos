@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
 import type { DigestItem } from "./prompt";
@@ -32,6 +32,7 @@ export async function getRecentForDigest(
   const conds: SQL[] = [
     eq(articles.userId, userId),
     eq(articles.isArchived, false),
+    isNull(articles.deletedAt),
     gt(articles.createdAt, sql`now() - ${`${filters.days} days`}::interval`),
   ];
 

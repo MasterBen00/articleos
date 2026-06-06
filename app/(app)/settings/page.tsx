@@ -81,6 +81,24 @@ export default async function SettingsPage() {
                 Library .csv
               </a>
               <a
+                href="/api/library/export?format=obsidian"
+                className="rounded-md border px-3 py-1.5 hover:border-ring"
+              >
+                Obsidian .md
+              </a>
+              <a
+                href="/api/library/export?format=notion"
+                className="rounded-md border px-3 py-1.5 hover:border-ring"
+              >
+                Notion .csv
+              </a>
+              <a
+                href="/api/library/export?format=readwise"
+                className="rounded-md border px-3 py-1.5 hover:border-ring"
+              >
+                Readwise .csv
+              </a>
+              <a
                 href="/api/highlights/export?format=md"
                 className="rounded-md border px-3 py-1.5 hover:border-ring"
               >

@@ -33,6 +33,9 @@ export function DigestOverview({
         <Card className="mt-3 bg-muted/40">
           <CardContent className="text-sm leading-relaxed">
             {state.overview}
+            <p className="mt-3 text-xs text-muted-foreground">
+              Saved to Briefings.
+            </p>
           </CardContent>
         </Card>
       )}

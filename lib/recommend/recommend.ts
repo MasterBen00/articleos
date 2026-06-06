@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
 import {
@@ -77,7 +77,7 @@ export async function getRecommendations(
       recFeedback: articles.recFeedback,
     })
     .from(articles)
-    .where(eq(articles.userId, userId));
+    .where(and(eq(articles.userId, userId), isNull(articles.deletedAt)));
 
   // Taste profile + source affinity from engaged articles.
   const engagedVectors: number[][] = [];

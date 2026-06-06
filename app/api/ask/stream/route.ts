@@ -29,7 +29,17 @@ export async function POST(request: Request) {
   }
 
   const payload = (await request.json().catch(() => null)) as
-    | { question?: string; conversationId?: string }
+    | {
+        question?: string;
+        conversationId?: string;
+        scope?: {
+          mode?: "library" | "highlights" | "notes";
+          collectionId?: string | null;
+          tag?: string | null;
+          category?: string | null;
+          source?: string | null;
+        };
+      }
     | null;
   const question = payload?.question?.trim() ?? "";
   const requestedConversationId = payload?.conversationId?.trim() || null;
@@ -70,7 +80,7 @@ export async function POST(request: Request) {
   const history = await getConversationHistory(conversationId, userId);
   await appendMessage(conversationId, userId, "user", question);
 
-  const contexts = await retrieveContext(userId, question, 5, history);
+  const contexts = await retrieveContext(userId, question, 5, history, payload?.scope);
   const sources = contexts.map((context) => ({
     id: context.id,
     title: context.title,

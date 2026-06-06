@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "ArticleOS",
   description:
     "Save articles, read them clean, and remember what you've read.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 // Applies the saved theme before paint to avoid a flash (Slice 8). "system"

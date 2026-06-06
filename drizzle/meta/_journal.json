@@ -113,6 +113,34 @@
       "when": 1780754484645,
       "tag": "0015_flimsy_red_ghost",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1780755848207,
+      "tag": "0016_deep_santa_claus",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1780758893364,
+      "tag": "0017_heavy_cable",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1780760605077,
+      "tag": "0018_careful_luke_cage",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1780761795771,
+      "tag": "0019_aromatic_odin",
+      "breakpoints": true
     }
   ]
 }

@@ -51,14 +51,20 @@ export function LibraryControls({ categories }: { categories: string[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-1">
-        {(["all", "favorites", "archive"] as const).map((v) => (
+        {(["all", "favorites", "archive", "trash"] as const).map((v) => (
           <button
             key={v}
             type="button"
             className={tabClass(view === v)}
             onClick={() => update({ view: v === "all" ? null : v })}
           >
-            {v === "all" ? "All" : v === "favorites" ? "Favorites" : "Archive"}
+            {v === "all"
+              ? "All"
+              : v === "favorites"
+                ? "Favorites"
+                : v === "archive"
+                  ? "Archive"
+                  : "Trash"}
           </button>
         ))}
       </div>

@@ -36,25 +36,28 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
              count(*)::int as count
       from ${articles}
       where ${articles.userId} = ${userId}
+        and ${articles.deletedAt} is null
         and ${articles.createdAt} > now() - interval '14 days'
       group by 1`),
 
     db.execute(sql`
       select ${articles.category} as label, count(*)::int as count
       from ${articles}
-      where ${articles.userId} = ${userId} and ${articles.category} is not null
+      where ${articles.userId} = ${userId} and ${articles.deletedAt} is null
+        and ${articles.category} is not null
       group by 1 order by count desc limit 8`),
 
     db.execute(sql`
       select coalesce(${articles.siteName}, 'Unknown') as label, count(*)::int as count
       from ${articles}
-      where ${articles.userId} = ${userId}
+      where ${articles.userId} = ${userId} and ${articles.deletedAt} is null
       group by 1 order by count desc limit 8`),
 
     db.execute(sql`
       select tag as label, count(*)::int as count
       from ${articles}, jsonb_array_elements_text(${articles.tags}) as tag
-      where ${articles.userId} = ${userId} and ${articles.tags} is not null
+      where ${articles.userId} = ${userId} and ${articles.deletedAt} is null
+        and ${articles.tags} is not null
       group by 1 order by count desc limit 12`),
   ]);
 

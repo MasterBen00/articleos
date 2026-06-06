@@ -34,11 +34,14 @@ Each feature has its own file in `docs/features/`. Status is one of:
 | Sharing & Export | [sharing-export.md](./sharing-export.md) | Completed |
 | Capture (get more in) | [capture.md](./capture.md) | Completed |
 | Reading Experience | [reading-experience.md](./reading-experience.md) | Completed |
+| Organization | [organization.md](./organization.md) | Completed |
+| Intelligence OS | [intelligence-os.md](./intelligence-os.md) | Completed |
+| Research Operations | [research-ops.md](./research-ops.md) | Completed |
 
 > When you start a new feature: create its file from the template in `AGENTS.md`,
 > add a row here, then implement. Update both after implementation.
 
-## Backlog (proposed, not yet built)
+## Backlog
 
 The remaining backlog lives in **[../backlog.md](../backlog.md)** and is now
-focused on deferred credential-dependent work and later reader/library polish.
+focused on deferred credential-dependent work, deployment, and later polish.

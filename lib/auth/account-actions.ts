@@ -23,6 +23,7 @@ export async function updateNameAction(
   const name = String(formData.get("name") ?? "").trim() || null;
   await db.update(users).set({ name }).where(eq(users.id, session.user.id));
   revalidatePath("/settings");
+  revalidatePath("/profile");
   return { ok: true, message: "Name updated." };
 }
 

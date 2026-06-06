@@ -20,6 +20,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   passwordHash: text("password_hash").notNull(),
+  role: text("role").notNull().default("user"),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -135,6 +137,9 @@ export const articles = pgTable(
     // User-authored note on the article (Slice 20).
     note: text("note"),
 
+    // Soft delete (Slice 21): non-null means the article is in the trash.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+
     // Reading memory (per-user, since each row belongs to one user)
     isRead: boolean("is_read").notNull().default(false), // = has been opened
     firstOpenedAt: timestamp("first_opened_at", { withTimezone: true }),
@@ -241,6 +246,170 @@ export const savedSearches = pgTable("saved_searches", {
 
 export type SavedSearch = typeof savedSearches.$inferSelect;
 export type NewSavedSearch = typeof savedSearches.$inferInsert;
+
+/**
+ * collections — manual reading lists, per user (Slice 21).
+ */
+export const collections = pgTable("collections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type Collection = typeof collections.$inferSelect;
+export type NewCollection = typeof collections.$inferInsert;
+
+/**
+ * collection_articles — membership join (Slice 21). Unique per (collection,
+ * article); both sides cascade-delete.
+ */
+export const collectionArticles = pgTable(
+  "collection_articles",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    addedAt: timestamp("added_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique("collection_articles_unique").on(t.collectionId, t.articleId),
+  ],
+);
+
+export type CollectionArticle = typeof collectionArticles.$inferSelect;
+export type NewCollectionArticle = typeof collectionArticles.$inferInsert;
+
+/**
+ * flashcards - spaced-repetition cards generated from highlights (Slice 22).
+ */
+export const flashcards = pgTable("flashcards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  highlightId: uuid("highlight_id")
+    .notNull()
+    .references(() => highlights.id, { onDelete: "cascade" }),
+  articleId: uuid("article_id")
+    .notNull()
+    .references(() => articles.id, { onDelete: "cascade" }),
+  front: text("front").notNull(),
+  back: text("back").notNull(),
+  intervalDays: integer("interval_days").notNull().default(0),
+  ease: integer("ease").notNull().default(250),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull().defaultNow(),
+  lastReviewedAt: timestamp("last_reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+},
+  (t) => [unique("flashcards_user_highlight_unique").on(t.userId, t.highlightId)],
+);
+
+export type Flashcard = typeof flashcards.$inferSelect;
+export type NewFlashcard = typeof flashcards.$inferInsert;
+
+/**
+ * briefings - persisted digest/briefing outputs (Slice 22).
+ */
+export const briefings = pgTable("briefings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  filters: jsonb("filters").$type<Record<string, unknown>>().notNull(),
+  overview: text("overview").notNull(),
+  articleIds: jsonb("article_ids").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type Briefing = typeof briefings.$inferSelect;
+export type NewBriefing = typeof briefings.$inferInsert;
+
+/**
+ * share_links - public read-only article / summary links (Slice 22).
+ */
+export const shareLinks = pgTable(
+  "share_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => articles.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    includeContent: boolean("include_content").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [unique("share_links_user_article_unique").on(t.userId, t.articleId)],
+);
+
+export type ShareLink = typeof shareLinks.$inferSelect;
+export type NewShareLink = typeof shareLinks.$inferInsert;
+
+/**
+ * compose_documents - saved AI writing outputs (Slice 23).
+ */
+export const composeDocuments = pgTable("compose_documents", {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    kind: text("kind").notNull(),
+    articleIds: jsonb("article_ids").$type<string[]>().notNull(),
+    currentContent: text("current_content").notNull(),
+    shareToken: text("share_token").unique(),
+    shareRevokedAt: timestamp("share_revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+});
+
+export type ComposeDocument = typeof composeDocuments.$inferSelect;
+export type NewComposeDocument = typeof composeDocuments.$inferInsert;
+
+/**
+ * compose_versions - immutable snapshots for saved compose documents (Slice 23).
+ */
+export const composeVersions = pgTable("compose_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  documentId: uuid("document_id")
+    .notNull()
+    .references(() => composeDocuments.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type ComposeVersion = typeof composeVersions.$inferSelect;
+export type NewComposeVersion = typeof composeVersions.$inferInsert;
 
 /**
  * jobs - durable background work (Slice 13).

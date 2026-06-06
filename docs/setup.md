@@ -32,6 +32,8 @@ Create `.env.local` in the project root:
 ```bash
 DATABASE_URL="postgres://articleos:articleos@localhost:5432/articleos"
 AUTH_SECRET="<generated-secret>"
+# Optional: comma-separated emails that can access /admin before DB role setup.
+ADMIN_EMAILS="you@example.com"
 ```
 
 Generate `AUTH_SECRET` with:
