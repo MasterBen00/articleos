@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GithubDefaultAccount">
+    <option name="defaultAccountId" value="4fa8d47e-3f44-45ce-8a37-2045e07d868b" />
+  </component>
+  <component name="KubernetesApiProvider">{}</component>
+</project>

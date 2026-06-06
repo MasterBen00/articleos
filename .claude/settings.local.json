@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker start *)",
+      "Bash(pnpm db:generate)",
+      "Bash(pnpm db:migrate)",
+      "Bash(pnpm test *)",
+      "Bash(pnpm exec *)",
+      "Bash(echo \"tsc_exit=$?\")",
+      "Bash(pnpm lint *)",
+      "Bash(pnpm build *)"
+    ]
+  }
+}
