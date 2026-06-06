@@ -22,4 +22,8 @@ export interface AIProvider {
   readonly name: string;
   readonly model: string;
   complete(messages: ChatMessage[], opts?: CompleteOptions): Promise<string>;
+  completeStream(
+    messages: ChatMessage[],
+    opts?: CompleteOptions,
+  ): AsyncIterable<string>;
 }

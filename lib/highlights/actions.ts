@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { articles, highlights } from "@/lib/db/schema";
+import { normalizeHighlightColor } from "./colors";
 
 const MAX_QUOTE = 5000;
 
@@ -16,6 +17,7 @@ export type HighlightResult =
 export async function addHighlight(
   articleId: string,
   quote: string,
+  color?: string,
 ): Promise<HighlightResult> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "Not signed in." };
@@ -33,7 +35,12 @@ export async function addHighlight(
 
   const [row] = await db
     .insert(highlights)
-    .values({ userId: session.user.id, articleId, quote: text })
+    .values({
+      userId: session.user.id,
+      articleId,
+      quote: text,
+      color: normalizeHighlightColor(color),
+    })
     .returning({ id: highlights.id });
 
   revalidatePath(`/read/${articleId}`);

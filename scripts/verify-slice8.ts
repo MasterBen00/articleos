@@ -32,6 +32,8 @@ const f = (p: Partial<LibraryFilters> = {}): LibraryFilters => ({
   status: null,
   category: null,
   tag: null,
+  source: null,
+  feed: null,
   view: "all",
   sort: "newest",
   ...p,

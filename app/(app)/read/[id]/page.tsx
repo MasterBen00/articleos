@@ -3,17 +3,22 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { getArticle } from "@/lib/articles/queries";
-import { getRelated } from "@/lib/recommend/related";
 import { listHighlights } from "@/lib/highlights/queries";
-import { ReadingTracker } from "./reading-tracker";
-import { ArticleInsights } from "./insights";
-import { RelatedArticles } from "./related";
+import { getReaderPreferences } from "@/lib/reader/store";
+import { readerStyleVars, readerThemeClass } from "@/lib/reader/preferences";
+import { getRelated } from "@/lib/recommend/related";
+import { ArticleControls } from "@/app/(app)/components/article-controls";
 import { Highlighter } from "./highlighter";
 import { HighlightsPanel } from "./highlights-panel";
+import { ArticleInsights } from "./insights";
+import { ListenButton } from "./listen-button";
+import { FocusToggle } from "./focus-toggle";
+import { ArticleNotes } from "./article-notes";
+import { TagEditor } from "./tag-editor";
 import { ReaderShortcuts } from "./reader-shortcuts";
-import { ArticleControls } from "@/app/(app)/components/article-controls";
+import { ReadingTracker } from "./reading-tracker";
+import { RelatedArticles } from "./related";
 
-// DB-backed, per-request. See docs/decisions.md ADR-0007.
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
@@ -21,12 +26,13 @@ type Params = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const session = await auth();
   if (!session?.user) return { title: "ArticleOS" };
+
   const { id } = await params;
   const article = await getArticle(id, session.user.id);
-  return { title: article?.title ? `${article.title} — ArticleOS` : "ArticleOS" };
+  return { title: article?.title ? `${article.title} - ArticleOS` : "ArticleOS" };
 }
 
-function hostOf(url: string): string {
+function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -37,30 +43,40 @@ function hostOf(url: string): string {
 export default async function ReaderPage({ params }: Params) {
   const session = await auth();
   if (!session?.user?.id) redirect("/signin");
-  const { id } = await params;
-  // Scoped by user — a foreign id resolves to null -> 404.
-  const article = await getArticle(id, session.user.id);
 
-  if (!article) {
-    notFound();
-  }
+  const { id } = await params;
+  const article = await getArticle(id, session.user.id);
+  if (!article) notFound();
 
   const source = article.siteName?.trim() || hostOf(article.url);
-  const [related, highlights] = await Promise.all([
+  const [related, highlights, readerPrefs] = await Promise.all([
     getRelated(article.id, session.user.id),
     listHighlights(article.id, session.user.id),
+    getReaderPreferences(session.user.id),
   ]);
 
+  const vars = readerStyleVars(readerPrefs);
+
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-10">
+    <main
+      className={`mx-auto w-full px-4 py-10 ${readerThemeClass(readerPrefs)}`}
+      style={
+        {
+          maxWidth: vars.maxWidth,
+          "--reader-font-size": vars["--reader-font-size"],
+          "--reader-line-height": vars["--reader-line-height"],
+          "--reader-font-family": vars["--reader-font-family"],
+        } as React.CSSProperties
+      }
+    >
       <ReadingTracker id={article.id} initialScrollPct={article.maxScrollPct} />
 
-      <nav className="mb-8 flex items-center justify-between gap-3">
+      <nav className="mb-6 flex items-center justify-between gap-3" data-reader-chrome>
         <Link
           href="/"
           className="text-sm text-muted-foreground hover:text-foreground"
         >
-          ← Library
+          Library
         </Link>
         <ArticleControls
           id={article.id}
@@ -71,15 +87,20 @@ export default async function ReaderPage({ params }: Params) {
         />
       </nav>
 
+      <div className="mb-8 flex flex-wrap items-center gap-3">
+        <ListenButton text={article.textContent ?? ""} />
+        <FocusToggle />
+      </div>
+
       <article>
         <header className="mb-6">
           <h1 className="text-3xl font-semibold leading-tight tracking-tight">
             {article.title || "Untitled"}
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            {article.byline ? `${article.byline} · ` : ""}
+            {article.byline ? `${article.byline} - ` : ""}
             {source}
-            {" · "}
+            {" - "}
             <a
               href={article.url}
               target="_blank"
@@ -91,17 +112,27 @@ export default async function ReaderPage({ params }: Params) {
           </p>
         </header>
 
-        <ArticleInsights
+        <div data-reader-chrome>
+          <ArticleInsights
+            articleId={article.id}
+            initialSummary={article.summary}
+            initialCategory={article.category}
+            initialTags={article.tags}
+          />
+        </div>
+
+        <Highlighter
           articleId={article.id}
-          initialSummary={article.summary}
-          initialCategory={article.category}
-          initialTags={article.tags}
+          html={article.contentHtml ?? ""}
+          highlights={highlights}
         />
 
-        <Highlighter articleId={article.id} html={article.contentHtml ?? ""} />
-
-        <HighlightsPanel highlights={highlights} />
-        <RelatedArticles related={related} />
+        <div data-reader-chrome>
+          <TagEditor articleId={article.id} initialTags={article.tags} />
+          <ArticleNotes articleId={article.id} initialNote={article.note} />
+          <HighlightsPanel highlights={highlights} />
+          <RelatedArticles related={related} />
+        </div>
       </article>
 
       <ReaderShortcuts

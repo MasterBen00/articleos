@@ -6,6 +6,7 @@ import { removeFeedAction } from "@/lib/feeds/actions";
 import { AddFeedForm } from "./add-feed-form";
 import { RefreshAllButton } from "./refresh-all-button";
 import { OpmlImport } from "./opml-import";
+import { FeedSettings } from "./feed-settings";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -75,8 +76,17 @@ export default async function FeedsPage() {
                           {feed.url}
                         </CardDescription>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {feed.articleCount} article
-                          {feed.articleCount === 1 ? "" : "s"}
+                          {feed.articleCount > 0 ? (
+                            <Link
+                              href={`/?feed=${feed.id}`}
+                              className="hover:text-foreground hover:underline"
+                            >
+                              {feed.articleCount} article
+                              {feed.articleCount === 1 ? "" : "s"}
+                            </Link>
+                          ) : (
+                            <>0 articles</>
+                          )}
                           {feed.lastFetchedAt
                             ? ` · updated ${feed.lastFetchedAt.toLocaleDateString()}`
                             : " · not fetched yet"}
@@ -86,6 +96,12 @@ export default async function FeedsPage() {
                             ⚠ {feed.lastError}
                           </p>
                         )}
+                        <FeedSettings
+                          feedId={feed.id}
+                          isMuted={feed.isMuted}
+                          include={feed.includeKeywords ?? ""}
+                          exclude={feed.excludeKeywords ?? ""}
+                        />
                       </div>
                       <form action={removeFeedAction}>
                         <input type="hidden" name="feedId" value={feed.id} />

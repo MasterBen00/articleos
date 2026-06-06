@@ -5,16 +5,16 @@ import {
   formatReadTime,
   type ReadingStatus,
 } from "@/lib/reading/progress";
+import { ArticleControls } from "@/app/(app)/components/article-controls";
 import {
   Card,
+  CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
 } from "@/components/ui/card";
-import { ArticleControls } from "@/app/(app)/components/article-controls";
 
-function hostOf(url: string): string {
+function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
@@ -44,11 +44,10 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
     typeof article.wordCount === "number" && article.wordCount > 0
       ? Math.max(1, Math.round(article.wordCount / 200))
       : null;
-  const timeRead = formatReadTime(article.totalReadSeconds);
 
   return (
-    <Card className="transition-colors hover:border-ring">
-      <Link href={`/read/${article.id}`} className="block">
+    <Card className="transition-colors hover:border-ring has-[a:focus-visible]:border-ring has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/30">
+      <Link href={`/read/${article.id}`} className="block" data-library-link="true">
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">{source}</span>
@@ -57,10 +56,16 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
           <CardTitle className="text-base leading-snug">
             {article.title || "Untitled"}
           </CardTitle>
-          {article.excerpt && (
+          {article.snippet ? (
             <CardDescription className="line-clamp-2">
-              {article.excerpt}
+              …{article.snippet}…
             </CardDescription>
+          ) : (
+            article.excerpt && (
+              <CardDescription className="line-clamp-2">
+                {article.excerpt}
+              </CardDescription>
+            )
           )}
           {(article.category || (article.tags && article.tags.length > 0)) && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -69,12 +74,12 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
                   {article.category}
                 </span>
               )}
-              {article.tags?.slice(0, 2).map((t) => (
+              {article.tags?.slice(0, 2).map((tag) => (
                 <span
-                  key={t}
+                  key={tag}
                   className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
                 >
-                  {t}
+                  {tag}
                 </span>
               ))}
             </div>
@@ -86,12 +91,12 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
           {minRead !== null && <span>{minRead} min read</span>}
           {status !== "unread" && (
             <>
-              <span aria-hidden>·</span>
+              <span aria-hidden>.</span>
               <span>{article.maxScrollPct}% scrolled</span>
-              {timeRead !== "—" && (
+              {article.totalReadSeconds > 0 && (
                 <>
-                  <span aria-hidden>·</span>
-                  <span>{timeRead} read</span>
+                  <span aria-hidden>.</span>
+                  <span>{formatReadTime(article.totalReadSeconds)} read</span>
                 </>
               )}
             </>

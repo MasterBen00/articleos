@@ -1,14 +1,14 @@
-import { and, eq, ilike, isNotNull, or, desc } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { articles } from "@/lib/db/schema";
 import { getEmbedder } from "@/lib/ai/config";
-import { cosineSimilarity } from "@/lib/recommend/score";
 import { truncateForModel } from "@/lib/ai/summarize";
-import type { RetrievedContext } from "./prompt";
+import { articles } from "@/lib/db/schema";
+import { cosineSimilarity } from "@/lib/recommend/score";
+import type { ChatHistoryTurn, RetrievedContext } from "./prompt";
 
 const SNIPPET_CHARS = 700;
 
-function sourceOf(siteName: string | null, url: string): string {
+function sourceOf(siteName: string | null, url: string) {
   if (siteName?.trim()) return siteName.trim();
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -17,30 +17,39 @@ function sourceOf(siteName: string | null, url: string): string {
   }
 }
 
-function snippetOf(summary: string | null, text: string | null): string {
+function snippetOf(summary: string | null, text: string | null) {
   return truncateForModel(summary || text || "", SNIPPET_CHARS);
 }
 
-/**
- * Retrieve the most relevant articles for a question. Uses embedding cosine when
- * an embed model is configured; otherwise falls back to a keyword (ILIKE) match.
- * Always scoped to the user.
- */
+function buildRetrievalQuery(query: string, history: ChatHistoryTurn[]) {
+  const recentHistory = history
+    .slice(-3)
+    .map((turn) => `Question: ${turn.question}\nAnswer: ${turn.answer}`)
+    .join("\n\n");
+
+  return recentHistory
+    ? `${recentHistory}\n\nCurrent question: ${query}`
+    : query;
+}
+
 export async function retrieveContext(
   userId: string,
   query: string,
   k = 5,
+  history: ChatHistoryTurn[] = [],
 ): Promise<RetrievedContext[]> {
+  const retrievalQuery = buildRetrievalQuery(query, history);
   const embedder = getEmbedder();
 
   if (embedder) {
-    let qvec: number[] | undefined;
+    let queryVector: number[] | undefined;
     try {
-      [qvec] = await embedder.embed([query]);
+      [queryVector] = await embedder.embed([retrievalQuery]);
     } catch {
-      qvec = undefined;
+      queryVector = undefined;
     }
-    if (qvec && qvec.length > 0) {
+
+    if (queryVector && queryVector.length > 0) {
       const rows = await db
         .select({
           id: articles.id,
@@ -55,20 +64,19 @@ export async function retrieveContext(
         .where(and(eq(articles.userId, userId), isNotNull(articles.embedding)));
 
       return rows
-        .map((r) => ({
-          id: r.id,
-          title: r.title || "Untitled",
-          source: sourceOf(r.siteName, r.url),
-          snippet: snippetOf(r.summary, r.textContent),
-          score: cosineSimilarity(qvec!, r.embedding ?? []),
+        .map((row) => ({
+          id: row.id,
+          title: row.title || "Untitled",
+          source: sourceOf(row.siteName, row.url),
+          snippet: snippetOf(row.summary, row.textContent),
+          score: cosineSimilarity(queryVector, row.embedding ?? []),
         }))
-        .sort((a, b) => b.score - a.score)
+        .sort((left, right) => right.score - left.score)
         .slice(0, k)
         .map(({ id, title, source, snippet }) => ({ id, title, source, snippet }));
     }
   }
 
-  // Keyword fallback (no embeddings / embed failed).
   const like = `%${query}%`;
   const rows = await db
     .select({
@@ -93,10 +101,10 @@ export async function retrieveContext(
     .orderBy(desc(articles.createdAt))
     .limit(k);
 
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title || "Untitled",
-    source: sourceOf(r.siteName, r.url),
-    snippet: snippetOf(r.summary, r.textContent),
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title || "Untitled",
+    source: sourceOf(row.siteName, row.url),
+    snippet: snippetOf(row.summary, row.textContent),
   }));
 }

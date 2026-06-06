@@ -85,6 +85,21 @@ export function blendScore(parts: ScoreParts): number {
   return 0.6 * parts.affinity + 0.4 * parts.recency;
 }
 
+/**
+ * Recommendation feedback (Slice 17). `recFeedback` is "more" | "less" |
+ * "hidden" | null.
+ */
+
+/** Candidates the user told us to hide or downvote are dropped from "For you". */
+export function isFeedbackExcluded(feedback: string | null): boolean {
+  return feedback === "hidden" || feedback === "less";
+}
+
+/** Extra taste-profile weight given to "more like this" articles. */
+export function feedbackBoost(feedback: string | null): number {
+  return feedback === "more" ? 1 : 0;
+}
+
 /** Pick a short, human reason explaining the recommendation. */
 export function pickReason(
   parts: ScoreParts,

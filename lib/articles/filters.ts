@@ -7,6 +7,8 @@ export interface LibraryFilters {
   status: LibraryStatus | null;
   category: string | null;
   tag: string | null;
+  source: string | null;
+  feed: string | null;
   view: LibraryView;
   sort: LibrarySort;
 }
@@ -32,6 +34,8 @@ export function parseLibraryFilters(params: RawParams): LibraryFilters {
         : null,
     category: one(params.category),
     tag: one(params.tag),
+    source: one(params.source),
+    feed: one(params.feed),
     view: view === "favorites" || view === "archive" ? view : "all",
     sort:
       sort === "oldest" || sort === "recent" || sort === "most-read"
@@ -42,5 +46,8 @@ export function parseLibraryFilters(params: RawParams): LibraryFilters {
 
 /** True when any narrowing filter (not just the default view/sort) is active. */
 export function hasActiveFilters(f: LibraryFilters): boolean {
-  return Boolean(f.q || f.status || f.category || f.tag) || f.view !== "all";
+  return (
+    Boolean(f.q || f.status || f.category || f.tag || f.source || f.feed) ||
+    f.view !== "all"
+  );
 }

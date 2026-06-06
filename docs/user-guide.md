@@ -1,162 +1,249 @@
-# ArticleOS — User Guide
+# ArticleOS - User Guide
 
-A plain-language guide to what ArticleOS does and how to use it. No technical
-knowledge needed.
+A plain-language guide to what ArticleOS does and how to use it.
 
 ## What is ArticleOS?
 
-ArticleOS is your personal **read-it-later library with a smart assistant**. You
-save articles from anywhere on the web, read them in a clean, clutter-free view,
-and the app quietly learns what you read so it can help you:
+ArticleOS is your personal read-it-later library with a smart assistant. You
+save articles from the web, read them in a clean clutter-free view, and the app
+uses your reading history to help you organize, recall, and explore what you
+saved.
 
-- keep a tidy personal library (search, filter, star, archive),
-- remember where you left off and what you've finished,
-- summarize and tag articles for you,
-- recommend what to read next,
-- and even **answer questions using your own saved reading**.
+It can help you:
+
+- save from many sources (links, RSS, imports, PDFs/EPUBs, YouTube, email)
+- keep a tidy private library with ranked search, filters, favorites, and archive
+- read comfortably — your own fonts, spacing, themes, and a listen-aloud mode
+- remember where you left off
+- highlight important passages (in color), tag, and take notes
+- summarize and tag articles, and turn reading into outlines or comparisons
+- recommend what to read next (and learn from your feedback)
+- answer questions using your own saved reading
+- export everything back out as Markdown or CSV
 
 Everything is private to your account.
-
----
 
 ## 1. Getting started
 
 1. Open the app in your browser.
-2. Click **Create one** (or go to the sign-up page) and enter an **email** and a
-   **password** (at least 8 characters). A display name is optional.
-3. That's it — you're signed in and looking at your (empty) **Library**.
-4. To come back later, use **Sign in**. To leave, click **Sign out** (top right).
-
-> Your account is yours alone — nobody else can see what you save.
-
----
+2. Create an account with your email and password.
+3. You will land in your Library.
+4. Sign in later with the same account whenever you return.
 
 ## 2. Saving articles
 
-There are several ways to add things to read:
+You can add reading in many ways:
 
-- **Paste a link:** on the Library page, paste any article URL into the box and
-  click **Save**. ArticleOS fetches the page and stores a clean, readable copy.
-- **Save while browsing (bookmarklet):** go to **Settings → Quick save** and drag
-  the **“+ Save to ArticleOS”** button to your browser's bookmarks bar. Then, on
-  any article anywhere, click that bookmark to save it instantly.
-- **Save many at once:** open the **Save** page and paste a list of links (one per
-  line) to add them in one go.
-- **Subscribe to feeds:** see "Following sources" below.
+- Paste a link into the Library page and click `Save`.
+- Use the quick-save bookmarklet, or the **browser extension** (see the
+  `extension/` folder), to save the page you're on.
+- Open the `Save` page to:
+  - paste multiple URLs, one per line
+  - **import** your existing library from Pocket, Instapaper, or Readwise
+    (upload or paste the export file)
+  - **upload a PDF or EPUB** and read it like an article
+  - paste a **YouTube** link to save its transcript
+- Subscribe to RSS/Atom feeds so new items arrive automatically.
+- Turn on **save-by-email** (optional setup) and forward newsletters in.
 
----
+ArticleOS fetches the page and stores a clean readable copy.
 
 ## 3. Reading
 
-Click any article in your library to open the **reader** — just the text, no ads
-or clutter.
+Open any article from your library to use the reader.
 
-- **Pick up where you left off:** when you reopen an article, it scrolls back to
-  roughly where you stopped.
-- **Highlight passages:** select any text in the article and click the
-  **Highlight** button that pops up. Your highlights appear in a list at the
-  bottom, where you can add a **note** to each or delete it.
-- **Keyboard shortcuts (in the reader):** press **u** (or **Esc**) to go back to
-  your library, **s** to star, **e** to archive.
-- **Original page:** there's always an **original** link if you want the source.
+- The article opens in a clean view without page clutter.
+- ArticleOS remembers where you left off and resumes near that spot.
+- Your reading time and scroll depth are tracked so articles can show as
+  `Unread`, `Reading`, or `Read`.
+- There is always a link back to the original source page.
 
-ArticleOS automatically tracks how long you actively read and how far you scroll —
-that's how it knows whether something is **Unread**, **Reading**, or **Read**.
+### Listen mode
 
----
+Click `▶ Listen` at the top of an article to have it read aloud. You can pause,
+resume, stop, and change the speed. (This uses your browser's built-in voices,
+so no setup is needed.)
 
-## 4. Organizing your library
+### Make it comfortable
+
+- **Fonts, size, spacing, width, and theme** are set once in `Settings →
+  Reading` and apply to every article — including a warm **Sepia** reading theme.
+- **Focus mode**: click `Focus` (or press `f`) to hide everything except the
+  article. Press `Esc` to leave.
+
+### Look things up
+
+Select a word or phrase in the article and, alongside the highlight colors, you
+can **Define** it (dictionary) or **Translate** it — each opens in a new tab.
+
+### Your own tags and notes
+
+Below the article you can add your **own tags** and keep a freeform **note** for
+that article. (Re-running AI analysis will replace the tags.)
+
+Reader shortcuts:
+
+- `u` or `Esc` goes back to the library
+- `f` toggles focus mode
+- `s` stars the article
+- `e` archives the article
+
+## 4. Highlights and notes
+
+To highlight something:
+
+1. Select text in the article.
+2. Pick a **color** from the floating popup.
+
+Saved highlights work in two places:
+
+- they appear inline inside the article (in your chosen color) when possible
+- they also appear in the Highlights panel below the article
+
+From the panel, you can add or edit a note, or delete a highlight.
+
+The **Highlights** page (in the top nav) shows all your highlights across every
+article in one place, and lets you **export** them as Markdown or CSV.
+
+## 5. Organizing your library
 
 On the Library page you can:
 
-- **Switch views:** **All**, **Favorites** (your starred items), or **Archive**.
-- **Search:** type in the search box (or just press **/**) to find articles by
-  title, summary, or text.
-- **Filter & sort:** narrow by status (Unread/Reading/Read), category, and order
-  by newest, oldest, recently read, or most time spent.
-- **Per-article actions** (on each card and in the reader): **★ star**,
-  **Archive**, **Delete**, and mark **read / unread**.
-- **At-a-glance band:** the top of the library shows how many you've saved, your
-  unread/reading/read counts, what you added this week, and total time read.
+- switch between `All`, `Favorites`, and `Archive`
+- search your library (results are ranked, with matching snippets)
+- press `/` to jump to search
+- filter by reading status, category, tag, or source
+- sort by newest, oldest, recently read, or most time read
+- **save a search** you use often and re-run it with one click
+- use per-article actions to star, archive, delete, or mark read/unread
 
----
+Use the **Browse** page to explore your library by tag, category, or source.
 
-## 5. The AI assistant
+The library is paginated, so larger collections stay fast and easy to browse.
 
-These features use an AI model. If AI isn't set up, the app still works fully —
-these parts simply stay quiet or fall back to simpler behavior. (Setting up a
-local AI model is covered in the technical `setup.md`.)
+Library shortcuts:
 
-- **Analyze an article:** in the reader, click **Analyze with AI** to get a short
-  **summary**, **tags**, and a **category**. (When AI is on, this also happens
-  automatically in the background shortly after you save something.)
-- **Recommendations ("For you"):** the Library shows **Continue reading**
-  (things you started) and **Recommended** picks based on what you tend to read.
-- **Related articles:** at the bottom of the reader, links to other saved
-  articles on similar topics.
-- **Ask your reading:** open the **Ask** page and ask a question in plain English
-  (e.g. *"What have I saved about productivity?"*). It answers using **only your
-  saved articles** and shows which ones it used, so you can click through.
-- **Digest:** the **Digest** page lists your recent unread articles and can write
-  a short overview of the main themes.
+- `j` moves focus to the next article
+- `k` moves focus to the previous article
+- `Enter` opens the focused article
 
----
+## 6. AI features
 
-## 6. Following sources (RSS feeds)
+If AI is configured, ArticleOS adds richer help to your reading.
 
-Want new articles to arrive automatically? Use **Feeds**:
+### Reader insights
 
-1. Go to the **Feeds** page.
-2. Paste a site's feed address (often ends in `/feed`, `/rss`, or `feed.xml`) and
-   click **Subscribe**. New posts from that site start flowing into your library.
-3. **Import/Export:** moving from another reader? Use **Import OPML** to bring your
-   subscriptions over, or **Export OPML** to take them with you.
-4. Click **Refresh all** any time to pull the latest; the app also checks
-   periodically on its own. If a feed has a problem, you'll see a small warning on
-   it.
+Inside the reader you can:
 
----
+- stream a live summary
+- re-summarize an article
+- run full AI analysis for summary, tags, category, and embedding data
 
-## 7. Your dashboard
+### Recommendations
 
-The **Dashboard** page gives you a picture of your reading: totals, a chart of how
-much you've saved over the last two weeks, and your **top categories, sources, and
-tags**. A nice way to see your habits at a glance.
+The library shows:
 
----
+- `Continue reading` for things you already started
+- `Recommended` for articles that fit your reading patterns
 
-## 8. Settings & your account
+On each recommendation you can tap **More**, **Less**, or **Hide** to steer what
+you get suggested next.
 
-On the **Settings** page you can:
+### Compose
 
-- change your **display name**,
-- change your **password**,
-- get the **quick-save bookmarklet**,
-- and **delete your account** (this permanently removes everything you've saved).
+The `Compose` page turns saved reading into new output: pick a few articles and
+generate an **outline**, a **synthesis** across them, or a **comparison**.
 
----
+### Related articles
+
+At the bottom of the reader, ArticleOS can show saved articles on similar topics.
+
+### Ask your reading
+
+Open the `Ask` page and type a question in plain English.
+
+ArticleOS will:
+
+- search your own saved reading
+- answer using those saved articles
+- cite the articles it used
+- stream the answer live as it is generated
+- keep the current conversation going so follow-up questions work naturally
+
+### Digest
+
+The `Digest` page shows recent articles and can generate an overview of their
+main themes. You can shape it by time window, scope (unread / favorites / all),
+and by category, tag, or source.
+
+## 7. Following sources with feeds
+
+Use the `Feeds` page to subscribe to RSS or Atom feeds.
+
+You can:
+
+- subscribe to a feed URL
+- refresh feeds manually
+- import subscriptions from OPML
+- export your current subscriptions to OPML
+- **mute** a noisy feed (keep the subscription but stop importing)
+- set **keyword rules** so only matching items are saved (or skip unwanted ones)
+- jump to a feed's saved articles
+
+If a feed has a problem, ArticleOS will show an error on that feed entry.
+
+## 8. Dashboard
+
+The `Dashboard` page gives you a quick picture of your reading:
+
+- totals
+- recent activity
+- top categories
+- top sources
+- top tags
+
+## 9. Settings
+
+On the `Settings` page you can:
+
+- change your display name
+- change your password
+- set your **reading preferences** — text size, line spacing, column width,
+  font, and reading theme (with a live preview)
+- get the quick-save bookmarklet
+- **export your data** — your library and your highlights, as Markdown or CSV
+- delete your account
 
 ## Quick reference
 
-| I want to… | Where |
-|------------|-------|
-| Save a link | Library box, **Save** page, or the bookmarklet |
-| Read & highlight | open an article → select text → **Highlight** |
-| Find something | Library search (press **/**) + filters |
-| Star / archive / delete | buttons on each card or in the reader |
-| Get a summary/tags | **Analyze with AI** in the reader |
-| Ask a question | **Ask** page |
-| Follow a website | **Feeds** page → Subscribe |
-| See my stats | **Dashboard** |
-| Change password / name | **Settings** |
+| I want to... | Where |
+|--------------|-------|
+| Save a link | Library, `Save`, bookmarklet, or browser extension |
+| Import from Pocket/Instapaper/Readwise | `Save` page |
+| Read a PDF/EPUB or a YouTube transcript | `Save` page |
+| Read cleanly | open any article |
+| Listen to an article | `▶ Listen` in the reader |
+| Read without distractions | `Focus` in the reader (or press `f`) |
+| Change text size / font / theme | `Settings → Reading` |
+| Highlight text (with colors) | reader selection -> pick a color |
+| Define or translate a selection | reader selection -> `Define` / `Translate` |
+| See all my highlights / export them | `Highlights` page |
+| Add my own tags or a note | below the article in the reader |
+| Find something | library search, filters, or `Browse` |
+| Turn reading into an outline/summary | `Compose` page |
+| Star or archive | article card or reader controls |
+| Get a summary | reader insights |
+| Ask a question | `Ask` page |
+| Follow a site | `Feeds` page |
+| Export my data | `Settings` |
+| See reading stats | `Dashboard` |
+| Change account settings | `Settings` |
 
----
+## Tips
 
-### Tips
-
-- The app gets more useful the more you save — recommendations, related articles,
-  and "Ask your reading" all draw on your library.
-- Highlights and notes are great for keeping the bits that matter without
-  re-reading the whole piece.
-- Don't worry about tidying as you go; you can always search, filter, archive, or
-  delete later.
+- The more you save, the better recommendations and Ask results become.
+- Highlights are useful even without notes because they reappear in the reader.
+- Try Sepia + a larger serif font in `Settings → Reading` for long-form reading.
+- Listen mode is great for long articles while you do something else.
+- You do not need to organize everything immediately; search, filters, archive,
+  and favorites make cleanup easy later.

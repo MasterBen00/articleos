@@ -7,7 +7,26 @@ import {
   recencyScore,
   blendScore,
   pickReason,
+  isFeedbackExcluded,
+  feedbackBoost,
 } from "./score";
+
+describe("isFeedbackExcluded", () => {
+  it("excludes hidden and less, keeps more / null", () => {
+    expect(isFeedbackExcluded("hidden")).toBe(true);
+    expect(isFeedbackExcluded("less")).toBe(true);
+    expect(isFeedbackExcluded("more")).toBe(false);
+    expect(isFeedbackExcluded(null)).toBe(false);
+  });
+});
+
+describe("feedbackBoost", () => {
+  it("boosts 'more' and is zero otherwise", () => {
+    expect(feedbackBoost("more")).toBeGreaterThan(0);
+    expect(feedbackBoost("less")).toBe(0);
+    expect(feedbackBoost(null)).toBe(0);
+  });
+});
 
 describe("cosineSimilarity", () => {
   it("is 1 for identical direction", () => {

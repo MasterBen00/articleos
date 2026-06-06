@@ -5,6 +5,9 @@ import { signIn } from "@/auth";
 import { hashPassword } from "./password";
 import { createUser, getUserByEmail, normalizeEmail } from "./users";
 import { validateSignUp } from "./validate";
+import { actorForEmail } from "@/lib/rate-limit/actors";
+import { enforceRateLimit } from "@/lib/rate-limit/core";
+import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 
 export type AuthFormResult = { ok: false; error: string } | null;
 
@@ -24,6 +27,12 @@ export async function signUpAction(
 
   const invalid = validateSignUp(email, password);
   if (invalid) return { ok: false, error: invalid };
+
+  try {
+    await enforceRateLimit(await actorForEmail(email), RATE_LIMITS.signUp);
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
 
   if (await getUserByEmail(email)) {
     return { ok: false, error: "An account with that email already exists." };

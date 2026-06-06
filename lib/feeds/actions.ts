@@ -1,27 +1,23 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { feeds } from "@/lib/db/schema";
 import { isAIConfigured } from "@/lib/ai/config";
-import { enrichPending } from "@/lib/enrich/queue";
+import { scheduleJobDrain } from "@/lib/jobs/schedule";
+import { actorForUser } from "@/lib/rate-limit/actors";
+import { enforceRateLimit } from "@/lib/rate-limit/core";
+import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 import { normalizeFeedUrl } from "./parse";
 import { parseOpml } from "./opml";
 import { refreshFeed, refreshFeedsForUser } from "./refresh";
 
-/** Ambient AI (Slice 9): enrich newly-ingested feed items after the response. */
-function scheduleEnrichment(userId: string, limit: number) {
+/** Slice 13: drain a small number of just-enqueued jobs after the response. */
+function scheduleEnrichment(limit: number) {
   if (!isAIConfigured()) return;
-  after(async () => {
-    try {
-      await enrichPending(userId, limit);
-    } catch {
-      // best-effort; the cron catch-up retries pending items
-    }
-  });
+  scheduleJobDrain(limit);
 }
 
 export type FeedActionResult =
@@ -36,6 +32,12 @@ export async function addFeedAction(
 ): Promise<FeedActionResult> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "You must be signed in." };
+
+  try {
+    await enforceRateLimit(await actorForUser(session.user.id), RATE_LIMITS.feeds);
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
 
   let url: string;
   try {
@@ -58,7 +60,7 @@ export async function addFeedAction(
   // Initial pull — keep the subscription even if the first fetch fails.
   try {
     const { added } = await refreshFeed(feed);
-    if (added > 0) scheduleEnrichment(session.user.id, added);
+    if (added > 0) scheduleEnrichment(Math.min(added, 3));
     revalidatePath("/feeds");
     revalidatePath("/");
     return {
@@ -84,6 +86,12 @@ export async function importOpmlAction(
 ): Promise<FeedActionResult> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "You must be signed in." };
+
+  try {
+    await enforceRateLimit(await actorForUser(session.user.id), RATE_LIMITS.feeds);
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
 
   const parsed = parseOpml(String(formData.get("opml") ?? ""));
   if (parsed.length === 0) {
@@ -117,6 +125,11 @@ export async function importOpmlAction(
 export async function removeFeedAction(formData: FormData): Promise<void> {
   const session = await auth();
   if (!session?.user?.id) return;
+  try {
+    await enforceRateLimit(await actorForUser(session.user.id), RATE_LIMITS.feeds);
+  } catch {
+    return;
+  }
   const feedId = String(formData.get("feedId") ?? "");
   if (!feedId) return;
 
@@ -124,6 +137,42 @@ export async function removeFeedAction(formData: FormData): Promise<void> {
     .delete(feeds)
     .where(and(eq(feeds.id, feedId), eq(feeds.userId, session.user.id)));
   revalidatePath("/feeds");
+}
+
+/** Toggle a feed's muted state (muted feeds keep their subscription but stop
+ * importing new items). */
+export async function toggleFeedMuteAction(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+  const feedId = String(formData.get("feedId") ?? "");
+  if (!feedId) return;
+
+  await db
+    .update(feeds)
+    .set({ isMuted: sql`not ${feeds.isMuted}` })
+    .where(and(eq(feeds.id, feedId), eq(feeds.userId, session.user.id)));
+  revalidatePath("/feeds");
+}
+
+/** Save a feed's keyword include/exclude save rules. */
+export async function updateFeedRulesAction(
+  _prev: FeedActionResult,
+  formData: FormData,
+): Promise<FeedActionResult> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: "You must be signed in." };
+  const feedId = String(formData.get("feedId") ?? "");
+  if (!feedId) return { ok: false, error: "Missing feed." };
+
+  const include = String(formData.get("include") ?? "").trim().slice(0, 500) || null;
+  const exclude = String(formData.get("exclude") ?? "").trim().slice(0, 500) || null;
+
+  await db
+    .update(feeds)
+    .set({ includeKeywords: include, excludeKeywords: exclude })
+    .where(and(eq(feeds.id, feedId), eq(feeds.userId, session.user.id)));
+  revalidatePath("/feeds");
+  return { ok: true, message: "Save rules updated." };
 }
 
 /** Manually refresh all of the user's feeds. */
@@ -134,8 +183,14 @@ export async function refreshFeedsAction(
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "You must be signed in." };
 
+  try {
+    await enforceRateLimit(await actorForUser(session.user.id), RATE_LIMITS.feeds);
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
+
   const { added, errors } = await refreshFeedsForUser(session.user.id);
-  if (added > 0) scheduleEnrichment(session.user.id, Math.min(added, 25));
+  if (added > 0) scheduleEnrichment(Math.min(added, 5));
   revalidatePath("/feeds");
   revalidatePath("/");
   const note = errors > 0 ? ` (${errors} feed${errors === 1 ? "" : "s"} failed)` : "";

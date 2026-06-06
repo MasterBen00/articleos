@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
+import { actorForUser } from "@/lib/rate-limit/actors";
+import { enforceRateLimit } from "@/lib/rate-limit/core";
+import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 import { getAIProvider } from "./config";
 import { summarizeArticle } from "./summarize";
 import { AIError } from "./errors";
@@ -27,6 +30,15 @@ export async function generateSummaryAction(
   const session = await auth();
   if (!session?.user?.id) {
     return { ok: false, error: "You must be signed in." };
+  }
+
+  try {
+    await enforceRateLimit(
+      await actorForUser(session.user.id),
+      RATE_LIMITS.summary,
+    );
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
   }
 
   const provider = getAIProvider();

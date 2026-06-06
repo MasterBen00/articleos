@@ -20,17 +20,25 @@ Each feature has its own file in `docs/features/`. Status is one of:
 | Account & Discovery | [account-and-discovery.md](./account-and-discovery.md) | Completed (OAuth deferred) |
 | Ask Your Reading (RAG) | [ask-your-reading.md](./ask-your-reading.md) | Completed |
 | Dashboard | [dashboard.md](./dashboard.md) | Completed |
+| Production Hardening | [production-hardening.md](./production-hardening.md) | Completed |
+| Feature Depth | [feature-depth.md](./feature-depth.md) | Completed |
+| Reader Settings | [reader-settings.md](./reader-settings.md) | Completed |
+| Browse Pages | [browse-pages.md](./browse-pages.md) | Completed |
+| Persistent Ask History | [persistent-ask-history.md](./persistent-ask-history.md) | Completed |
+| Highlight Workspace | [highlight-workspace.md](./highlight-workspace.md) | Completed |
+| Digest Upgrades | [digest-upgrades.md](./digest-upgrades.md) | Completed |
+| Recommendation Feedback | [recommendation-feedback.md](./recommendation-feedback.md) | Completed |
+| Feed Quality-of-Life | [feed-quality-of-life.md](./feed-quality-of-life.md) | Completed |
+| Search Upgrades | [search-upgrades.md](./search-upgrades.md) | Completed |
+| Writing & Output | [writing-output.md](./writing-output.md) | Completed |
+| Sharing & Export | [sharing-export.md](./sharing-export.md) | Completed |
+| Capture (get more in) | [capture.md](./capture.md) | Completed |
+| Reading Experience | [reading-experience.md](./reading-experience.md) | Completed |
 
 > When you start a new feature: create its file from the template in `AGENTS.md`,
 > add a row here, then implement. Update both after implementation.
 
 ## Backlog (proposed, not yet built)
 
-The prioritized list of future features — article management (delete/archive/
-star), library search & filters, semantic search / "Related articles",
-auto-enrichment, reader settings (dark mode, fonts), highlights & notes,
-quick-save & feeds polish, daily digest, account/settings & OAuth, scale/quality
-(pagination, job queue, pgvector, rate limiting), RAG "chat with your library",
-and an overview/dashboard — is tracked in **[../backlog.md](../backlog.md)**
-(grouped into suggested Slices 8–12). Give each its own feature file here when it
-gets built.
+The remaining backlog lives in **[../backlog.md](../backlog.md)** and is now
+focused on deferred credential-dependent work and later reader/library polish.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Completed (Slice 12)
+Completed (Slices 12 and 14)
 
 ## Purpose
 
@@ -14,34 +14,34 @@ library, with citations to the source articles.
 - Retrieve the most relevant saved articles for a question.
 - Answer using only those sources; cite them; say so when nothing matches.
 - Work with embeddings when available; degrade to keyword search otherwise.
-- Per-user scoped; AI failures handled gracefully.
+- Support conversational follow-up questions during the current session.
+- Stream answers so the UI responds before the full completion finishes.
+- Stay per-user scoped and handle AI failures gracefully.
 
 ## Technical Design
 
-- **`lib/chat/prompt.ts`** — `buildChatPrompt(question, contexts)` (pure):
-  system prompt instructs "answer from sources only, cite as [n]"; user message
-  lists numbered `[n] Title (source): snippet`.
-- **`lib/chat/retrieve.ts`** — `retrieveContext(userId, query, k=5)`: embed the
-  query (reusing `getEmbedder` + `cosineSimilarity`) and rank the user's embedded
-  articles; if no embed model (or embedding fails), fall back to an ILIKE keyword
-  match over title/summary/text. Snippet = summary or truncated text.
-- **`lib/chat/actions.ts`** — `askLibraryAction`: auth → provider check →
-  retrieve → (no matches ⇒ friendly "nothing found") → `provider.complete` →
-  `{ answer, sources }`.
-- **UI** — `app/(app)/ask/{page,ask-chat.tsx}`: a question box; answers and cited
-  sources (links to the reader) accumulate as a session Q&A list (client state,
-  not persisted). "Ask" header link.
+- **`lib/chat/prompt.ts`** - `buildChatPrompt(question, contexts, history)`:
+  keeps answers source-grounded while including prior Q&A for follow-ups.
+- **`lib/chat/retrieve.ts`** - `retrieveContext(userId, query, k=5, history)`:
+  embed the current question plus recent conversation context and rank the
+  user's articles; if no embed model (or embedding fails), fall back to keyword
+  search over title, summary, and text.
+- **`app/api/ask/stream/route.ts`** - auth + rate-limit protected SSE endpoint:
+  retrieve contexts, emit `sources`, stream answer tokens, then emit `done` or
+  `error`.
+- **UI** - `app/(app)/ask/{page,ask-chat.tsx}`: session-local multi-turn state,
+  streaming tokens, and cited article links.
 
 ## Completed Work
 
-- Embedding + keyword retrieval; cited answers; session Q&A UI.
-- Unit: `lib/chat/prompt.test.ts`.
-- E2E (`scripts/verify-slice12.ts`): on-topic article ranks first; keyword
-  fallback works without an embedder; per-user scoping.
+- Embedding + keyword retrieval.
+- Streaming cited answers.
+- Multi-turn session chat in the `/ask` UI.
+- Unit/component coverage for prompt history and streaming UI behavior.
 
 ## Remaining Work
 
-None for Slice 12 (multi-turn memory / persistence is future work).
+No required work for the shipped scope. Persisted chat history is still future work.
 
 ## Database Changes
 
@@ -49,19 +49,21 @@ None (chat is not persisted).
 
 ## API Changes
 
-- Server Action: `askLibraryAction(prev, formData)`.
+- Route Handler: `POST /api/ask/stream`
+- Legacy fallback remains in `askLibraryAction(prev, formData)`.
 
 ## Files Created / Modified
 
-- Created: `lib/chat/{prompt,retrieve,actions}.ts`, `lib/chat/prompt.test.ts`,
-  `app/(app)/ask/{page,ask-chat}.tsx`, `scripts/verify-slice12.ts`
-- Modified: `app/(app)/layout.tsx` (Ask link)
+- Created: `app/api/ask/stream/route.ts`
+- Modified: `lib/chat/{prompt,retrieve}.ts`, `app/(app)/ask/ask-chat.tsx`,
+  `lib/streaming/{sse,client}.ts`, prompt/UI tests
 
 ## Known Issues
 
-- Single-turn (no conversational memory across questions).
-- Answer quality depends on the local model and whether articles are embedded.
+- Answer quality depends on the configured model and whether articles are embedded.
 
 ## Future Improvements
 
-- Multi-turn memory; streaming answers; re-ranking; in-reader citation jumps.
+- Persisted chat history
+- Retrieval re-ranking
+- In-reader citation jumps

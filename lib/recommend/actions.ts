@@ -81,3 +81,32 @@ export async function refreshRecommendationsAction(): Promise<RefreshResult> {
   revalidatePath("/");
   return { ok: true, embedded: pending.length };
 }
+
+export type RecFeedback = "more" | "less" | "hidden";
+
+/**
+ * Server Action: record recommendation feedback for an article (Slice 17).
+ * Selecting the active value again clears it (toggle off).
+ */
+export async function setRecFeedbackAction(
+  articleId: string,
+  feedback: RecFeedback,
+): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+
+  const [current] = await db
+    .select({ recFeedback: articles.recFeedback })
+    .from(articles)
+    .where(and(eq(articles.id, articleId), eq(articles.userId, session.user.id)))
+    .limit(1);
+  if (!current) return;
+
+  const next = current.recFeedback === feedback ? null : feedback;
+  await db
+    .update(articles)
+    .set({ recFeedback: next })
+    .where(and(eq(articles.id, articleId), eq(articles.userId, session.user.id)));
+
+  revalidatePath("/");
+}

@@ -3,6 +3,9 @@
 import { auth } from "@/auth";
 import { getAIProvider } from "@/lib/ai/config";
 import { AIError } from "@/lib/ai/errors";
+import { actorForUser } from "@/lib/rate-limit/actors";
+import { enforceRateLimit } from "@/lib/rate-limit/core";
+import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 import { retrieveContext } from "./retrieve";
 import { buildChatPrompt } from "./prompt";
 
@@ -26,6 +29,12 @@ export async function askLibraryAction(
 
   const question = String(formData.get("question") ?? "").trim();
   if (!question) return { ok: false, error: "Ask a question first." };
+
+  try {
+    await enforceRateLimit(await actorForUser(session.user.id), RATE_LIMITS.ask);
+  } catch (error) {
+    return { ok: false, error: (error as Error).message };
+  }
 
   const provider = getAIProvider();
   if (!provider) {

@@ -1,84 +1,90 @@
 # ArticleOS
 
-An **AI Information Operating System** — save articles from public sources, read
-them in a clean reader, remember how you read, and get personalized, AI-assisted
-reading experiences. Local-first AI (Ollama / LM Studio) behind a provider
-abstraction, with graceful fallbacks when AI isn't configured.
+An AI Information Operating System for personal reading: save articles from the
+open web, read them in a clean reader, remember how you read, and get
+personalized AI-assisted help from your own library.
 
-> **Status:** Slices 1–12 are complete (112 tests passing, lint/typecheck clean,
-> production build green). See [`docs/roadmap.md`](docs/roadmap.md).
+> Status: Slices 1-14 are complete. Lint, tests, typecheck, and production build
+> are green. See [docs/roadmap.md](docs/roadmap.md).
 
 ## What it does
 
 | Capability | Where |
 |------------|-------|
-| Save a URL → clean, sanitized article (Readability/jsdom) | library form, `/save`, bookmarklet, bulk paste |
-| Accounts; private per-user library (Auth.js, email + password) | `/signin`, `/signup`, `/settings` |
-| Clean reader; reading-memory (time-on-page, scroll depth); resume; shortcuts | `/read/[id]` |
-| Highlights & notes | reader |
-| AI summary + tags + category + embedding (LangGraph workflow) | "Analyze with AI" in the reader; auto-runs in the background |
-| Personalized "For you" + semantic "Related articles" | library + reader |
-| RSS/Atom feeds (subscribe, OPML import/export, scheduled refresh) | `/feeds` |
-| Ask your reading (RAG with citations) | `/ask` |
-| Reading dashboard (stats, activity, top categories/sources/tags) | `/dashboard` |
-| Daily digest | `/digest` |
+| Save a URL into a clean sanitized article | library form, `/save`, quick-save bookmarklet, bulk save |
+| Private per-user accounts and library | `/signin`, `/signup`, `/settings` |
+| Clean reader with reading-memory, resume, highlights, shortcuts | `/read/[id]` |
+| AI summary, tags, category, embedding, enrichment | reader insights |
+| Personalized recommendations and related articles | library + reader |
+| RSS/Atom subscriptions and OPML import/export | `/feeds` |
+| Ask questions over your saved reading with citations | `/ask` |
+| Streaming AI answers and streaming summaries | `/ask`, reader insights |
+| Reading dashboard and digest | `/dashboard`, `/digest` |
+| Durable background enrichment and production hardening | internal platform work |
+
+## Current shape
+
+- Slice 13 hardened the app with library pagination, rate limiting, route-level
+  loading/error/not-found UI, durable enrichment jobs, and component tests.
+- Slice 14 deepened the UX with streaming ask, multi-turn ask, streaming reader
+  summaries, inline highlight rendering, and library keyboard navigation.
+- Remaining backlog is intentionally smaller now: OAuth, email flows, reader
+  display settings, browse pages, and richer charts.
 
 ## Tech stack
 
-Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · shadcn/ui ·
-PostgreSQL (local in dev, Neon in prod) · Drizzle ORM (`postgres.js`) ·
-Auth.js v5 (Credentials + JWT) · `lib/ai` OpenAI-compatible chat + embeddings
-(Ollama / LM Studio / hosted) · LangGraph (`@langchain/langgraph`) · Mozilla
-Readability over jsdom. Deploys on Vercel (Fluid Compute; cron via `vercel.json`).
+Next.js 16 App Router, React 19, TypeScript, Tailwind v4, shadcn/ui,
+PostgreSQL, Drizzle ORM, `postgres.js`, Auth.js v5 credentials/JWT,
+OpenAI-compatible AI providers, LangGraph, Readability, and jsdom.
 
 ## Quick start
 
 ```bash
 pnpm install
 
-# 1. Postgres (Docker)
 docker run -d --name articleos-pg \
-  -e POSTGRES_USER=articleos -e POSTGRES_PASSWORD=articleos -e POSTGRES_DB=articleos \
-  -p 5432:5432 postgres:16-alpine
-# (later: docker start articleos-pg)
+  -e POSTGRES_USER=articleos \
+  -e POSTGRES_PASSWORD=articleos \
+  -e POSTGRES_DB=articleos \
+  -p 5432:5432 \
+  postgres:16-alpine
 
-# 2. .env.local — see docs/setup.md for the full list
-#   DATABASE_URL="postgres://articleos:articleos@localhost:5432/articleos"
-#   AUTH_SECRET="<node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\">"
-#   AI_MODEL="gemma4:latest"          # optional; enables AI (Ollama running locally)
-#   AI_EMBED_MODEL="nomic-embed-text" # optional; enables embedding-based features
-#   CRON_SECRET="<random>"            # optional; protects the feed cron
+# create .env.local
+# DATABASE_URL="postgres://articleos:articleos@localhost:5432/articleos"
+# AUTH_SECRET="<generated-secret>"
+# AI_MODEL="qwen2.5:7b"              # optional
+# AI_EMBED_MODEL="nomic-embed-text"  # optional
+# CRON_SECRET="<random>"             # optional
 
-# 3. Migrate + run
 pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:3000, create an account at `/signup`, and save a URL.
-Full setup (AI providers, cron, prod/Neon) is in [`docs/setup.md`](docs/setup.md).
+Open `http://localhost:3000`, create an account, and save a URL.
 
-## Scripts
+## Useful scripts
 
 | Script | Purpose |
 |--------|---------|
-| `pnpm dev` / `build` / `start` | Next.js dev / build / serve |
-| `pnpm test` | Vitest unit tests |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` | Production build |
 | `pnpm lint` | ESLint |
-| `pnpm db:generate` / `db:migrate` / `db:push` / `db:studio` | Drizzle |
-| `pnpm exec tsx --env-file=.env.local scripts/verify-slice{1..12}.ts` | per-slice end-to-end checks |
+| `pnpm test` | Vitest |
+| `pnpm exec tsc --noEmit` | Typecheck source files |
+| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migrations |
+| `pnpm exec tsx --env-file=.env.local scripts/verify-slice13.ts` | Use repo slice verifiers where present |
 
-## Documentation
+## Documentation map
 
-- [`docs/user-guide.md`](docs/user-guide.md) — **plain-language guide** to using the app (non-technical)
-- [`docs/codebase-guide.md`](docs/codebase-guide.md) — **repo & folder structure** to learn the codebase
-- [`docs/overview.md`](docs/overview.md) — what the product is and its status
-- [`docs/architecture.md`](docs/architecture.md) — structure, stack, data flow, schema
-- [`docs/roadmap.md`](docs/roadmap.md) — slices 1–12 (done) and what's next
-- [`docs/setup.md`](docs/setup.md) — local + production setup
-- [`docs/decisions.md`](docs/decisions.md) — architecture decision records
-- [`docs/backlog.md`](docs/backlog.md) — proposed future work
-- [`docs/features/`](docs/features/) — one file per feature
-- [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) — contributor & AI-session guide
+- [docs/user-guide.md](docs/user-guide.md) - plain-language guide for using the app
+- [docs/overview.md](docs/overview.md) - product summary and slice status
+- [docs/codebase-guide.md](docs/codebase-guide.md) - repo map for new coding sessions
+- [docs/architecture.md](docs/architecture.md) - structure, data flow, and schema
+- [docs/setup.md](docs/setup.md) - local environment and AI setup
+- [docs/roadmap.md](docs/roadmap.md) - what has shipped by slice
+- [docs/backlog.md](docs/backlog.md) - what is still intentionally open
+- [docs/features/](docs/features/) - one file per feature surface
+- [AGENTS.md](AGENTS.md) - repo-specific AI/contributor instructions
 
-> **Contributing note:** this is Next.js 16 (breaking changes vs. older docs) and
-> docs-first by convention — see `AGENTS.md` before writing feature code.
+Start with `AGENTS.md`, `docs/overview.md`, `docs/architecture.md`, and
+`docs/codebase-guide.md` before implementing new work.

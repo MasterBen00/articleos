@@ -9,9 +9,17 @@ describe("parseLibraryFilters", () => {
       status: null,
       category: null,
       tag: null,
+      source: null,
+      feed: null,
       view: "all",
       sort: "newest",
     });
+  });
+
+  it("parses and treats a source filter as active", () => {
+    const f = parseLibraryFilters({ source: "Hacker News" });
+    expect(f.source).toBe("Hacker News");
+    expect(hasActiveFilters(f)).toBe(true);
   });
 
   it("reads and trims values", () => {

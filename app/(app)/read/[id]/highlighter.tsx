@@ -1,20 +1,24 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { Highlight } from "@/lib/db/schema";
 import { addHighlight } from "@/lib/highlights/actions";
+import { decorateArticleHtml } from "@/lib/highlights/inline";
+import {
+  HIGHLIGHT_COLORS,
+  highlightSwatchClass,
+} from "@/lib/highlights/colors";
+import { defineUrl, translateUrl } from "@/lib/reader/lookup";
 
-/**
- * Renders the (already-sanitized) article content and lets the reader highlight a
- * selected passage. Selecting text shows a floating "Highlight" button; saving
- * persists the quote (shown in the Highlights panel after the RSC refresh).
- */
 export function Highlighter({
   articleId,
   html,
+  highlights,
 }: {
   articleId: string;
   html: string;
+  highlights: Highlight[];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [popup, setPopup] = useState<{ x: number; y: number; text: string } | null>(
@@ -23,30 +27,38 @@ export function Highlighter({
   const [pending, start] = useTransition();
   const router = useRouter();
 
+  const decoratedHtml = useMemo(() => {
+    if (typeof window === "undefined") return html;
+    return decorateArticleHtml(html, highlights);
+  }, [highlights, html]);
+
   function onMouseUp() {
-    const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed) {
       setPopup(null);
       return;
     }
-    const text = sel.toString().trim();
-    const node = sel.anchorNode;
+
+    const text = selection.toString().trim();
+    const node = selection.anchorNode;
     if (!text || !node || !containerRef.current?.contains(node)) {
       setPopup(null);
       return;
     }
-    const rect = sel.getRangeAt(0).getBoundingClientRect();
+
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
     setPopup({ x: rect.left + rect.width / 2, y: rect.top, text });
   }
 
-  function save() {
+  function save(color: string) {
     if (!popup) return;
-    const text = popup.text;
+    const quote = popup.text;
+
     start(async () => {
-      const res = await addHighlight(articleId, text);
+      const result = await addHighlight(articleId, quote, color);
       setPopup(null);
       window.getSelection()?.removeAllRanges();
-      if (res.ok) router.refresh();
+      if (result.ok) router.refresh();
     });
   }
 
@@ -56,26 +68,58 @@ export function Highlighter({
         ref={containerRef}
         className="article-content"
         onMouseUp={onMouseUp}
-        // Content was sanitized at ingestion time (lib/ingest/sanitize.ts).
-        dangerouslySetInnerHTML={{ __html: html }}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: decoratedHtml }}
       />
+
       {popup && (
-        <button
-          type="button"
-          disabled={pending}
-          onMouseDown={(e) => e.preventDefault()} // keep the selection
-          onClick={save}
+        <div
+          onMouseDown={(event) => event.preventDefault()}
           style={{
             position: "fixed",
-            top: Math.max(8, popup.y - 40),
+            top: Math.max(8, popup.y - 44),
             left: popup.x,
             transform: "translateX(-50%)",
             zIndex: 50,
           }}
-          className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-md"
+          className="flex items-center gap-1 rounded-md border bg-popover px-2 py-1.5 shadow-md"
         >
-          {pending ? "Saving…" : "Highlight"}
-        </button>
+          <span className="mr-1 text-xs text-muted-foreground">
+            {pending ? "Saving…" : "Highlight"}
+          </span>
+          {HIGHLIGHT_COLORS.map((color) => (
+            <button
+              key={color}
+              type="button"
+              disabled={pending}
+              aria-label={`Highlight ${color}`}
+              title={color}
+              onClick={() => save(color)}
+              className={`h-4 w-4 rounded-full ring-1 ring-border ${highlightSwatchClass(color)}`}
+            />
+          ))}
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              const url = defineUrl(popup.text);
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
+            }}
+          >
+            Define
+          </button>
+          <button
+            type="button"
+            className="text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              const url = translateUrl(popup.text);
+              if (url) window.open(url, "_blank", "noopener,noreferrer");
+            }}
+          >
+            Translate
+          </button>
+        </div>
       )}
     </>
   );

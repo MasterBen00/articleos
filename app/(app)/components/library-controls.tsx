@@ -27,6 +27,7 @@ export function LibraryControls({ categories }: { categories: string[] }) {
 
   function update(next: Record<string, string | null>) {
     const sp = new URLSearchParams(params.toString());
+    sp.delete("page");
     for (const [k, v] of Object.entries(next)) {
       if (v) sp.set(k, v);
       else sp.delete(k);

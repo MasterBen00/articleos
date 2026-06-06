@@ -7,11 +7,14 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { RefreshRecsButton } from "./refresh-recs-button";
+import { RecFeedback } from "./rec-feedback";
 
 function RecRow({
   rec,
+  feedback = false,
 }: {
   rec: Recommendations["recommended"][number];
+  feedback?: boolean;
 }) {
   return (
     <li>
@@ -30,6 +33,7 @@ function RecRow({
                 {rec.excerpt}
               </CardDescription>
             )}
+            {feedback && <RecFeedback articleId={rec.id} />}
           </CardHeader>
         </Card>
       </Link>
@@ -69,7 +73,7 @@ export function RecommendationsSection({ recs }: { recs: Recommendations }) {
           </h3>
           <ul className="flex flex-col gap-2">
             {recommended.map((rec) => (
-              <RecRow key={rec.id} rec={rec} />
+              <RecRow key={rec.id} rec={rec} feedback />
             ))}
           </ul>
         </div>

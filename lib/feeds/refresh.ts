@@ -1,10 +1,13 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { articles, feeds, type Feed } from "@/lib/db/schema";
+import { isAIConfigured } from "@/lib/ai/config";
+import { enqueueEnrichmentJobs } from "@/lib/jobs/queue";
 import { extractArticle } from "@/lib/ingest/extract";
 import { sanitizeArticleHtml } from "@/lib/ingest/sanitize";
 import { fetchFeedXml } from "./fetch";
 import { parseFeed, feedItemToArticleValues } from "./parse";
+import { matchesFeedRules } from "./rules";
 
 const MAX_ITEMS_PER_REFRESH = 20;
 // Cap how many content-less items we full-extract per refresh (bounds cost).
@@ -12,6 +15,7 @@ const MAX_FULL_EXTRACT = 5;
 
 export interface RefreshResult {
   added: number;
+  insertedIds: string[];
 }
 
 /**
@@ -21,6 +25,9 @@ export interface RefreshResult {
  * Readability extraction fills the body (Slice 11, capped).
  */
 export async function refreshFeed(feed: Feed): Promise<RefreshResult> {
+  // Muted feeds are kept as subscriptions but never import new items.
+  if (feed.isMuted) return { added: 0, insertedIds: [] };
+
   let xml: string;
   let parsed: Awaited<ReturnType<typeof parseFeed>>;
   try {
@@ -47,7 +54,14 @@ export async function refreshFeed(feed: Feed): Promise<RefreshResult> {
         feedTitle: parsed.title ?? feed.title,
       }),
     )
-    .filter((v): v is NonNullable<typeof v> => v !== null);
+    .filter((v): v is NonNullable<typeof v> => v !== null)
+    // Keyword save rules (Slice 17): only keep items matching the feed's rules.
+    .filter((v) =>
+      matchesFeedRules(v.title ?? "", {
+        include: feed.includeKeywords,
+        exclude: feed.excludeKeywords,
+      }),
+    );
 
   // Full-extract a capped number of content-less items.
   let extracts = 0;
@@ -67,6 +81,7 @@ export async function refreshFeed(feed: Feed): Promise<RefreshResult> {
   }
 
   let added = 0;
+  let insertedIds: string[] = [];
   if (rows.length > 0) {
     const inserted = await db
       .insert(articles)
@@ -74,6 +89,12 @@ export async function refreshFeed(feed: Feed): Promise<RefreshResult> {
       .onConflictDoNothing({ target: [articles.userId, articles.url] })
       .returning({ id: articles.id });
     added = inserted.length;
+    insertedIds = inserted.map((row) => row.id);
+    if (insertedIds.length > 0 && isAIConfigured()) {
+      await enqueueEnrichmentJobs(
+        insertedIds.map((articleId) => ({ articleId, userId: feed.userId })),
+      );
+    }
   }
 
   await db
@@ -86,7 +107,7 @@ export async function refreshFeed(feed: Feed): Promise<RefreshResult> {
     })
     .where(eq(feeds.id, feed.id));
 
-  return { added };
+  return { added, insertedIds };
 }
 
 /** Refresh all of a user's feeds; per-feed errors are collected, not thrown. */

@@ -1,11 +1,11 @@
 import { refreshDueFeeds } from "@/lib/feeds/refresh";
-import { enrichPending } from "@/lib/enrich/queue";
+import { processDueJobs, getQueueCounts } from "@/lib/jobs/worker";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
-const ENRICH_BATCH = 10;
+const JOB_BATCH = 25;
 
 /**
  * Scheduled feed refresh (Vercel Cron — see vercel.json). Refreshes feeds not
@@ -21,8 +21,7 @@ export async function GET(request: Request) {
   }
 
   const feeds = await refreshDueFeeds(ONE_HOUR_MS);
-  // Catch-up: enrich any articles still pending (enriched_at IS NULL), across
-  // users. No-ops when AI isn't configured.
-  const enrichment = await enrichPending(null, ENRICH_BATCH);
-  return Response.json({ ok: true, ...feeds, enriched: enrichment.enriched });
+  const jobs = await processDueJobs(JOB_BATCH);
+  const queue = await getQueueCounts();
+  return Response.json({ ok: true, ...feeds, jobs, queue });
 }

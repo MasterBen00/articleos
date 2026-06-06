@@ -2,6 +2,8 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { getUserByEmail } from "@/lib/auth/users";
 import { verifyPassword } from "@/lib/auth/password";
+import { enforceRateLimit } from "@/lib/rate-limit/core";
+import { RATE_LIMITS } from "@/lib/rate-limit/policies";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Trust the deployment host. On Vercel this is automatic; set explicitly so
@@ -18,7 +20,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const email =
           typeof credentials?.email === "string" ? credentials.email : "";
         const password =
@@ -26,6 +28,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ? credentials.password
             : "";
         if (!email || !password) return null;
+
+        const ip =
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          request.headers.get("x-real-ip") ??
+          "unknown";
+
+        await enforceRateLimit(
+          `ip:${ip}:email:${email.trim().toLowerCase()}`,
+          RATE_LIMITS.signIn,
+        );
 
         const user = await getUserByEmail(email);
         if (!user) return null;

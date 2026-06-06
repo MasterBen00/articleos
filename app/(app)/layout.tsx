@@ -20,7 +20,7 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="border-b">
+      <header className="border-b" data-app-chrome>
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-4">
             <Link href="/" className="font-semibold tracking-tight">
@@ -30,8 +30,17 @@ export default async function AppLayout({
               <Link href="/dashboard" className="hover:text-foreground">
                 Dashboard
               </Link>
+              <Link href="/browse" className="hover:text-foreground">
+                Browse
+              </Link>
               <Link href="/ask" className="hover:text-foreground">
                 Ask
+              </Link>
+              <Link href="/compose" className="hover:text-foreground">
+                Compose
+              </Link>
+              <Link href="/highlights" className="hover:text-foreground">
+                Highlights
               </Link>
               <Link href="/feeds" className="hover:text-foreground">
                 Feeds

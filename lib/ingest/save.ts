@@ -1,8 +1,8 @@
-import { after } from "next/server";
 import { db } from "@/lib/db";
 import { articles } from "@/lib/db/schema";
 import { isAIConfigured } from "@/lib/ai/config";
-import { enrichArticle } from "@/lib/enrich/enrich";
+import { enqueueEnrichmentJob } from "@/lib/jobs/queue";
+import { scheduleJobDrain } from "@/lib/jobs/schedule";
 import { normalizeUrl } from "./url";
 import { extractArticle } from "./extract";
 import { sanitizeArticleHtml } from "./sanitize";
@@ -67,15 +67,11 @@ export async function saveArticleForUser(
       })
       .returning({ id: articles.id });
 
-    // Ambient AI (Slice 9): enrich after the response, off the critical path.
+    // Slice 13: enqueue durable enrichment work, then attempt a tiny immediate
+    // drain after the response so successful saves still feel responsive.
     if (isAIConfigured()) {
-      after(async () => {
-        try {
-          await enrichArticle(row.id, userId);
-        } catch {
-          // best-effort; the cron catch-up retries pending items
-        }
-      });
+      await enqueueEnrichmentJob({ articleId: row.id, userId });
+      scheduleJobDrain(1);
     }
 
     return { ok: true, id: row.id };
@@ -86,5 +82,68 @@ export async function saveArticleForUser(
     }
     console.error("saveArticleForUser failed:", err);
     return { ok: false, error: "Something went wrong saving that article." };
+  }
+}
+
+export interface ExtractedFields {
+  /** Canonical/synthetic URL used for the unique (user_id, url) key. */
+  url: string;
+  title: string | null;
+  contentHtml: string | null;
+  textContent: string | null;
+  byline?: string | null;
+  siteName?: string | null;
+  excerpt?: string | null;
+  wordCount?: number | null;
+}
+
+/**
+ * Ingest pre-extracted content (uploads, transcripts, etc.) — the sibling of
+ * `saveArticleForUser` for sources that already carry their content rather than
+ * a fetchable URL (Slice 19). HTML is sanitized here; enrichment is enqueued the
+ * same way. Caller resolves auth and passes userId.
+ */
+export async function saveExtractedArticle(
+  userId: string,
+  fields: ExtractedFields,
+): Promise<SaveResult> {
+  try {
+    const contentHtml = fields.contentHtml
+      ? sanitizeArticleHtml(fields.contentHtml)
+      : null;
+    const wordCount =
+      fields.wordCount ??
+      (fields.textContent
+        ? fields.textContent.split(/\s+/).filter(Boolean).length
+        : null);
+
+    const [row] = await db
+      .insert(articles)
+      .values({
+        userId,
+        url: fields.url,
+        title: fields.title,
+        byline: fields.byline ?? null,
+        siteName: fields.siteName ?? null,
+        excerpt: fields.excerpt ?? null,
+        contentHtml,
+        textContent: fields.textContent,
+        wordCount,
+      })
+      .returning({ id: articles.id });
+
+    if (isAIConfigured()) {
+      await enqueueEnrichmentJob({ articleId: row.id, userId });
+      scheduleJobDrain(1);
+    }
+
+    return { ok: true, id: row.id };
+  } catch (err) {
+    if (err instanceof IngestError) return { ok: false, error: err.message };
+    if (isUniqueViolation(err)) {
+      return { ok: false, error: "You've already saved that." };
+    }
+    console.error("saveExtractedArticle failed:", err);
+    return { ok: false, error: "Something went wrong saving that." };
   }
 }

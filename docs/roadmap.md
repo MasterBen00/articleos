@@ -1,150 +1,123 @@
-# ArticleOS — Roadmap
+# ArticleOS - Roadmap
 
-The product is built as a sequence of **slices**. Each slice is independently
-useful, fully documented, and built via its own design → implementation cycle.
+The product is built as a sequence of slices. Each slice is independently
+useful, documented, and verified.
 
-## Slice 1 — Collect → Read → Remember (COMPLETED)
+## Slices 1-7 (completed)
 
-The minimal end-to-end loop. No AI, no auth, no RSS.
+- **Slice 1 - Collect -> Read -> Remember**
+  - URL ingestion, sanitized storage, library UI, reader UI, reading memory
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice1-design.md`
+  - Verification: `scripts/verify-slice1.ts`
+- **Slice 2 - Authentication**
+  - Auth.js credentials, per-user scoping, protected app routes
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice2-auth-design.md`
+  - Verification: `scripts/verify-slice2.ts`
+- **Slice 3 - AI provider abstraction + summary**
+  - `lib/ai` abstraction and on-demand persisted summaries
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice3-ai-design.md`
+  - Verification: `scripts/verify-slice3.ts`
+- **Slice 4 - Reading-behavior memory**
+  - Active reading time, scroll depth, derived unread/reading/read status
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice4-reading-memory-design.md`
+  - Verification: `scripts/verify-slice4.ts`
+- **Slice 5 - Recommendations**
+  - Embeddings, taste-profile ranking, heuristic fallback
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice5-recommendations-design.md`
+  - Verification: `scripts/verify-slice5.ts`
+- **Slice 6 - RSS + scheduled ingestion**
+  - Feed subscriptions, refresh, cron route, deduped article import
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice6-rss-design.md`
+  - Verification: `scripts/verify-slice6.ts`
+- **Slice 7 - LangGraph workflows**
+  - Summarize -> tag -> classify -> embed enrichment pipeline
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice7-langgraph-design.md`
+  - Verification: `scripts/verify-slice7.ts`
 
-- [x] Design spec approved
-- [x] Project docs scaffolded
-- [x] Database + Drizzle schema + migration
-- [x] Ingestion (URL → Readability → sanitize → store)
-- [x] Library UI + add-URL form
-- [x] Reader UI + reading-memory tracking
-- [x] Tests (15 unit assertions, all passing)
-- [x] Verified end-to-end (build, lint, typecheck, live-DB E2E, HTTP 200/404)
+## Slices 8-14 (completed)
 
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice1-design.md`
-Verification: `scripts/verify-slice1.ts`
+- **Slice 8 - Library Power Tools**
+  - Delete/archive/star, search/filter/sort, related articles, overview band, dark mode
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice8-library-power-tools-design.md`
+  - Verification: `scripts/verify-slice8.ts`
+- **Slice 9 - Ambient AI**
+  - Auto-enrichment, digest page, cron catch-up
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice9-ambient-ai-design.md`
+  - Verification: `scripts/verify-slice9.ts`
+- **Slice 10 - Reading Studio**
+  - Highlights and notes, resume position, reader shortcuts
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice10-reading-studio-design.md`
+  - Verification: `scripts/verify-slice10.ts`
+- **Slice 11 - Account & Discovery**
+  - Settings, quick-save, OPML import/export, feed error surfacing
+  - OAuth remains deferred
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice11-account-discovery-design.md`
+  - Verification: `scripts/verify-slice11.ts`
+- **Slice 12 - Ask Your Reading + Dashboard**
+  - Single-turn RAG with citations, reading dashboard
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice12-ask-and-dashboard-design.md`
+  - Verification: `scripts/verify-slice12.ts`
+- **Slice 13 - Production Hardening**
+  - Library pagination
+  - Rate limiting for auth, AI, ingestion, and feed mutations
+  - Loading/error/not-found UI
+  - Component tests for key client flows
+  - Durable enrichment jobs with retries and cron draining
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice13-production-hardening-design.md`
+  - Verification: `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 14 - Feature Depth**
+  - Streaming `/ask` answers
+  - Multi-turn conversational `/ask`
+  - Streaming reader summaries
+  - Inline highlight rendering in the reader
+  - Library keyboard navigation
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice14-feature-depth-design.md`
+  - Verification: `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 15 - Reader & Library Polish**
+  - Per-user reader settings (font size, line height, column width), persisted
+  - Browse pages for tags, categories, and sources (+ a library `source` filter)
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice15-reader-library-polish-design.md`
+  - Verification: `scripts/verify-slice15.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 16 - Research Workspace**
+  - Persistent Ask history (reopen / continue / rename / delete conversations)
+  - Highlight workspace: colors, library-wide `/highlights`, Markdown/CSV export
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice16-research-workspace-design.md`
+  - Verification: `scripts/verify-slice16.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 17 - Smarter Curation**
+  - Digest upgrades (window, scope, tag/category/source filters)
+  - Recommendation feedback (more / less / not interested)
+  - Feed quality-of-life (mute, keyword save rules, feed-centric library view)
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice17-smarter-curation-design.md`
+  - Verification: `scripts/verify-slice17.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 18 - Knowledge Tools**
+  - Search upgrades (relevance ranking, snippets, saved searches)
+  - Writing & output (`/compose`: outline / synthesis / compare)
+  - Sharing & export (library Markdown/CSV download)
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice18-knowledge-tools-design.md`
+  - Verification: `scripts/verify-slice18.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 19 - Capture (get more in)**
+  - Import from Pocket / Instapaper / Readwise
+  - PDF / EPUB upload ingestion
+  - Browser extension (one-click save, under `extension/`)
+  - Save-by-email webhook (provider-wired)
+  - YouTube transcript ingestion (with pasted-transcript fallback)
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice19-capture-design.md`
+  - Verification: `scripts/verify-slice19.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
+- **Slice 20 - Reading Experience**
+  - Listen mode (browser text-to-speech)
+  - Reader themes & fonts (font family + sepia, persisted)
+  - Manual tags + freeform per-article notes
+  - Focus / distraction-free mode + selection Define/Translate
+  - Design: `docs/superpowers/specs/2026-06-06-articleos-slice20-reading-experience-design.md`
+  - Verification: `scripts/verify-slice20.ts`, plus `pnpm test`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`
 
-## Slice 2 — Authentication (COMPLETED)
+## Still proposed
 
-- [x] Auth.js v5 email/password login (Credentials + JWT, bcryptjs)
-- [x] `users` table; `articles.user_id` + per-user unique constraint
-- [x] Protected `(app)` route group; public `(auth)` signin/signup
-- [x] All queries/actions scoped to the signed-in user
-- [x] Tests + e2e (cross-user isolation) + full HTTP login flow verified
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice2-auth-design.md`
-Verification: `scripts/verify-slice2.ts`
-
-## Slice 3 — AI provider abstraction + first AI feature (COMPLETED)
-
-- [x] `lib/ai/` provider-agnostic interface
-- [x] OpenAI-compatible adapter (covers Ollama, LM Studio, hosted/gateway)
-- [x] Env-driven config; graceful when AI is absent
-- [x] First feature: on-demand, persisted article **summary** in the reader
-- [x] Unit tests + mock-server e2e + verified against a real local Ollama model
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice3-ai-design.md`
-Verification: `scripts/verify-slice3.ts`
-
-## Slice 4 — Reading-behavior memory (COMPLETED)
-
-- [x] Active time-on-page + max scroll depth captured per user/article
-- [x] Visibility/focus-aware client tracker; clamped, auth-scoped server action
-- [x] Derived Unread / Reading / Read status shown in the library
-- [x] Unit tests + e2e (accumulation, clamping, scoping) + HTTP smoke
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice4-reading-memory-design.md`
-Verification: `scripts/verify-slice4.ts`
-
-## Slice 5 — Personalization / recommendations (COMPLETED)
-
-- [x] Embeddings via the AI abstraction (`/v1/embeddings`), stored as jsonb
-- [x] Ranking: content similarity (taste profile) + source affinity + recency
-- [x] "For you": Continue reading + Recommended, with reasons
-- [x] On-demand embedding backfill; graceful heuristic fallback
-- [x] Unit tests + mock-embeddings e2e + HTTP smoke
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice5-recommendations-design.md`
-Verification: `scripts/verify-slice5.ts`
-
-## Slice 6 — RSS + scheduled ingestion (COMPLETED)
-
-- [x] RSS/Atom feed subscriptions (`rss-parser`), per user
-- [x] New items added as articles (deduped, sanitized, linked by `feed_id`)
-- [x] Manual refresh + `CRON_SECRET`-protected cron route + `vercel.json` schedule
-- [x] Feeds management UI + header link; unsubscribe keeps articles
-- [x] Unit tests + e2e (idempotency, scoping, unsubscribe) + cron/HTTP checks
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice6-rss-design.md`
-Verification: `scripts/verify-slice6.ts`
-
-## Slice 7 — LangGraph workflows (COMPLETED)
-
-- [x] `@langchain/langgraph` StateGraph: summarize → tag → classify → embed
-- [x] Nodes call the `lib/ai` abstraction; best-effort + idempotent
-- [x] Tags + category persisted; "AI insights" panel in the reader; card badges
-- [x] Unit tests + e2e running the real compiled graph (mock + real Ollama)
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice7-langgraph-design.md`
-Verification: `scripts/verify-slice7.ts`
-
----
-
-**All seven planned slices are complete.** The product realizes the full loop:
-collect (manual + RSS) → read → remember → personalize, with an AI enrichment
-workflow on top.
-
-## Beyond the roadmap
-
-### Slice 8 — Library Power Tools (COMPLETED)
-
-- [x] Delete / archive / star / mark read-unread
-- [x] Search + filters (status/category/tag/view) + sort (URL-driven)
-- [x] Semantic "Related articles" in the reader (embeddings)
-- [x] Overview band (stats) + dark-mode toggle
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice8-library-power-tools-design.md`
-Verification: `scripts/verify-slice8.ts`
-
-### Slice 9 — Ambient AI (COMPLETED)
-
-- [x] Auto-enrich on ingestion (manual + RSS) via `after()`, non-blocking
-- [x] Pending "queue" = `enriched_at IS NULL`; self-healing; cron catch-up
-- [x] `/digest` page with on-demand AI overview of recent unread items
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice9-ambient-ai-design.md`
-Verification: `scripts/verify-slice9.ts`
-
-### Slice 10 — Reading Studio (COMPLETED)
-
-- [x] Highlights & notes (capture by selection; panel to edit/delete)
-- [x] Resume to the furthest scroll on reopen
-- [x] Reader keyboard shortcuts (u/Esc/s/e); `/` focuses library search
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice10-reading-studio-design.md`
-Verification: `scripts/verify-slice10.ts`
-
-### Slice 11 — Account & Discovery (COMPLETED, OAuth deferred)
-
-- [x] Settings: change name, change password, delete account (cascade)
-- [x] Quick-save: bookmarklet + `/save?url=` + bulk paste
-- [x] Feeds: OPML import/export, error surfacing, content-less full extraction
-- [ ] OAuth — deferred (needs external provider credentials)
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice11-account-discovery-design.md`
-Verification: `scripts/verify-slice11.ts`
-
-### Slice 12 — Ask Your Reading + Dashboard (COMPLETED)
-
-- [x] RAG: ask questions answered from your library with citations (embedding
-      retrieval + keyword fallback)
-- [x] Dashboard: stats, 14-day activity, top categories/sources/tags
-
-Design: `docs/superpowers/specs/2026-06-06-articleos-slice12-ask-and-dashboard-design.md`
-Verification: `scripts/verify-slice12.ts`
-
-### Still proposed
-
-Next up in **`docs/backlog.md`**: **Slice 13 — Production Hardening** (pagination,
-rate limiting, loading/error UI, component tests, durable job queue) and
-**Slice 14 — Feature Depth** (streaming AI, multi-turn chat, inline highlights,
-library keyboard nav). Credential-dependent items (OAuth, email) and the
-Vercel/Neon deploy are out of scope for now.
+- Deferred credential-dependent work
+  - OAuth
+  - Email-based flows
+- Out of scope for now
+  - Vercel/Neon deployment work
 
 ## Guiding principles
 

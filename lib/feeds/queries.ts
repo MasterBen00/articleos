@@ -10,6 +10,9 @@ export interface FeedSummary {
   lastError: string | null;
   createdAt: Date;
   articleCount: number;
+  isMuted: boolean;
+  includeKeywords: string | null;
+  excludeKeywords: string | null;
 }
 
 /** A user's feeds, newest first, with how many articles each has produced. */
@@ -23,6 +26,9 @@ export async function listFeeds(userId: string): Promise<FeedSummary[]> {
       lastError: feeds.lastError,
       createdAt: feeds.createdAt,
       articleCount: count(articles.id),
+      isMuted: feeds.isMuted,
+      includeKeywords: feeds.includeKeywords,
+      excludeKeywords: feeds.excludeKeywords,
     })
     .from(feeds)
     .leftJoin(articles, eq(articles.feedId, feeds.id))

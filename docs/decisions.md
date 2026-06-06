@@ -1,6 +1,124 @@
-# ArticleOS — Architecture Decisions
+# ArticleOS - Architecture Decisions
 
 A running log of significant decisions and their rationale. Newest first.
+
+---
+
+## ADR-0041: Reading experience reuses the server-applied reader-prefs mechanism
+
+**Decision (Slice 20):** Listen mode uses the browser `speechSynthesis` API
+(zero infra); typography/theme extend the Slice 15 reader preferences
+(`fontFamily`, `theme`) applied server-side via CSS variables + a class; manual
+tags reuse `articles.tags` and a freeform note adds `articles.note`; focus mode
+toggles `documentElement.dataset.readerFocus` (CSS hides `[data-app-chrome]` /
+`[data-reader-chrome]`); selection Define/Translate open external services from
+the existing highlight popup.
+**Why:** Each item lands with minimal new surface — no audio infra, no new
+preference mechanism, no translation backend — and stays local-first/zero-budget.
+**Trade-off:** TTS uses browser voices only; serif is a system stack (no
+webfont); re-running AI analysis overwrites manual tags; define/translate are
+external links rather than in-app.
+
+## ADR-0040: All capture paths funnel through one ingestion core
+
+**Decision (Slice 19):** Widen intake (service imports, PDF/EPUB upload,
+save-by-email, YouTube transcripts) by routing everything through the existing
+ingestion core. URL-bearing sources reuse `saveArticleForUser`; content-bearing
+sources use a new sibling `saveExtractedArticle` that inserts pre-extracted,
+sanitized content and enqueues enrichment identically. Pure parsers
+(import, email, YouTube id/transcript, document text) are unit-tested; the
+browser extension stays backend-free by reusing the session-authed `/save`
+page. The best-effort `after()` drain is now guarded so it can never fail a save
+outside a request scope.
+**Why:** One funnel means highlights, summaries, recommendations, and Ask work
+on every new source for free, with minimal new surface.
+**Trade-off:** Save-by-email needs an external inbound-email provider (config
+only) and YouTube transcript auto-fetch is unreliable server-side (YouTube
+withholds caption tracks without a token), so a pasted-transcript fallback is
+provided. Podcast audio transcription is deferred (needs a Whisper-class model).
+
+## ADR-0039: Knowledge tools reuse Postgres FTS, the AI seam, and the export pattern
+
+**Decision (Slice 18):** Library search keeps `ilike` matching but ranks by
+`ts_rank` and shows `ts_headline` snippets when querying; saved searches store the
+filter query string in `saved_searches`. `/compose` builds outline/synthesis/
+compare prompts (pure) over selected articles via the existing `lib/ai` provider.
+Library export uses pure Markdown/CSV formatters behind a download route, mirroring
+the Slice 16 highlights exporter.
+**Why:** Each backlog item lands with minimal new infrastructure — no search
+engine, no vector index in the list, no new AI transport, one tiny table.
+**Trade-off:** FTS ranking is un-indexed (fine at personal scale); composed
+output isn't persisted; export is file-based (no third-party integrations).
+
+## ADR-0038: Curation is feedback-driven via small, explainable signals
+
+**Decision (Slice 17):** Digest filters are URL-driven and pure-parsed;
+recommendation feedback is one nullable `articles.recFeedback` column
+(more/less/hidden) that the recommender uses to exclude or boost candidates; feed
+save rules live on the feed (`isMuted`, `includeKeywords`, `excludeKeywords`) and
+are applied at refresh by a pure title-keyword matcher. A new `feed` library
+filter gives a feed-centric view.
+**Why:** These deliver the backlog's curation asks with transparent, testable
+logic and minimal schema — no ML ranking, no separate events tables.
+**Trade-off:** Feedback is a coarse boost/exclude and rules match titles only;
+both are easy to reason about and sufficient at personal scale.
+
+## ADR-0037: Ask conversations are now persisted (supersedes ADR-0031/0034 for ask)
+
+**Decision (Slice 16):** Persist "Ask your reading" conversations in
+`conversations` + `chat_messages`. The streaming route creates the conversation
+on the first turn, stores the user message, streams the answer, and stores the
+assistant message + cited sources on completion. Multi-turn history is rebuilt
+from stored messages keyed by `conversationId` (the server no longer trusts
+client-sent history). Highlights gain an enumerated `color`; a `/highlights`
+workspace and Markdown/CSV export round out the slice.
+**Why:** Session-local chat (ADR-0034) lost work on refresh; persistence is the
+top research-workspace ask in the backlog and reuses the existing streaming
+surface with two small tables.
+**Trade-off:** Slightly more work in the stream route (DB writes mid-request);
+acceptable and keeps the client simple. Conversation search/folders are deferred.
+
+## ADR-0036: Reader preferences persist in DB and apply server-side
+
+**Decision (Slice 15):** Store per-user reader preferences (font size, line
+height, column width) in a dedicated `user_preferences` table and apply them
+server-side in the reader as inline CSS variables + a `max-width`. Browse pages
+are thin server components over new facet-count queries that link into the
+existing Slice 8 library filters (a new `source` filter was added).
+**Why:** The reader is already `force-dynamic`/server-rendered, so applying
+prefs server-side avoids the localStorage no-flash dance the global theme toggle
+needs and gives cross-device consistency. Reusing the library filters means
+browse pages need no new filtering engine.
+**Trade-off:** Preferences are enumerated, not free-form pixels; acceptable for
+an MVP and keeps validation + the CSS mapping simple and testable.
+
+## ADR-0035: Use SSE route handlers for streaming ask and summary UX
+
+**Decision (Slice 14):** Implement streaming AI over App Router route handlers
+(`POST /api/ask/stream`, `POST /api/summary/stream`) with SSE helpers in
+`lib/streaming`, rather than trying to stream from Server Actions.
+**Why:** It matches Next.js 16's strengths, keeps streaming transport explicit,
+and works with the existing provider abstraction.
+**Trade-off:** More client-side stream orchestration than a simple action-based
+mutation flow.
+
+## ADR-0034: Conversation memory stays session-local and highlights stay quote-based
+
+**Decision (Slice 14):** Keep ask history in client state only, and re-apply
+inline highlights by matching saved quotes back into sanitized article HTML.
+**Why:** Both choices deliver the feature value without adding risky schema
+changes or brittle DOM-range persistence.
+**Trade-off:** Ask history is not persisted across sessions, and inline highlight
+placement is best-effort when the same quote appears multiple times.
+
+## ADR-0033: Durable enrichment uses a DB jobs table and fixed-window DB rate limits
+
+**Decision (Slice 13):** Add `jobs` and `rate_limits` tables instead of using an
+external queue or external limiter.
+**Why:** It keeps local development and Vercel deployment simple, works at the
+project's scale, and fits the zero-budget constraint.
+**Trade-off:** This is not the highest-scale design, but it is durable and easy
+to reason about for the current app.
 
 ---
 

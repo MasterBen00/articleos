@@ -9,6 +9,8 @@ import {
   recencyScore,
   blendScore,
   pickReason,
+  isFeedbackExcluded,
+  feedbackBoost,
 } from "./score";
 
 export interface Rec {
@@ -49,6 +51,7 @@ type Row = {
   embedding: number[] | null;
   createdAt: Date;
   lastOpenedAt: Date | null;
+  recFeedback: string | null;
 };
 
 /**
@@ -71,6 +74,7 @@ export async function getRecommendations(
       embedding: articles.embedding,
       createdAt: articles.createdAt,
       lastOpenedAt: articles.lastOpenedAt,
+      recFeedback: articles.recFeedback,
     })
     .from(articles)
     .where(eq(articles.userId, userId));
@@ -80,7 +84,8 @@ export async function getRecommendations(
   const engagedWeights: number[] = [];
   const affinityRaw = new Map<string, number>();
   for (const r of rows) {
-    const w = engagementWeight(r);
+    // "More like this" feeds the taste profile even if the article is unopened.
+    const w = engagementWeight(r) + feedbackBoost(r.recFeedback);
     if (w <= 0) continue;
     const source = sourceOf(r.siteName, r.url);
     affinityRaw.set(source, (affinityRaw.get(source) ?? 0) + w);
@@ -108,9 +113,9 @@ export async function getRecommendations(
       reason: "Continue reading",
     }));
 
-  // Candidates: unread, newest-first (for recency scoring).
+  // Candidates: unread, not down-voted/hidden, newest-first (for recency).
   const candidates = rows
-    .filter((r) => r.openCount === 0)
+    .filter((r) => r.openCount === 0 && !isFeedbackExcluded(r.recFeedback))
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   const scored = candidates.map((r, index) => {

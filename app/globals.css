@@ -115,10 +115,34 @@
   }
 }
 
-/* Reader typography — applied to sanitized article HTML (.article-content). */
+/* Reader typography — applied to sanitized article HTML (.article-content).
+ * Font size and line height are driven by per-user reader preferences (Slice 15)
+ * via CSS variables, falling back to the historical defaults when unset. */
 .article-content {
-  line-height: 1.75;
-  font-size: 1.075rem;
+  line-height: var(--reader-line-height, 1.75);
+  font-size: var(--reader-font-size, 1.075rem);
+  font-family: var(--reader-font-family, var(--font-sans), Arial, sans-serif);
+}
+
+/* Sepia reading theme (Slice 20) — a warm reading pane on the reader column,
+ * independent of the global light/dark toggle. */
+.reader-theme-sepia {
+  background-color: #f4ecd8;
+  color: #5b4636;
+  border-radius: var(--radius-lg);
+}
+.reader-theme-sepia .article-content a {
+  color: #1d4ed8;
+}
+.reader-theme-sepia .article-content blockquote {
+  color: #6b5644;
+}
+
+/* Focus / distraction-free reading mode (Slice 20): hide app + reader chrome,
+ * leaving the article and the listen/focus toolbar. Toggled by FocusToggle. */
+html[data-reader-focus] [data-app-chrome],
+html[data-reader-focus] [data-reader-chrome] {
+  display: none;
 }
 .article-content > * + * {
   margin-top: 1.1em;

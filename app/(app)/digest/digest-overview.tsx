@@ -2,11 +2,21 @@
 
 import { useActionState } from "react";
 import { generateDigestAction } from "@/lib/digest/actions";
+import type { DigestFilters } from "@/lib/digest/filters";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-export function DigestOverview({ disabled }: { disabled: boolean }) {
-  const [state, run, pending] = useActionState(generateDigestAction, null);
+export function DigestOverview({
+  filters,
+  disabled,
+}: {
+  filters: DigestFilters;
+  disabled: boolean;
+}) {
+  const [state, run, pending] = useActionState(
+    generateDigestAction.bind(null, filters),
+    null,
+  );
 
   return (
     <div className="mb-8">

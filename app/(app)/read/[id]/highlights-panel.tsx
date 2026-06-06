@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Highlight } from "@/lib/db/schema";
 import { updateHighlightNote, deleteHighlight } from "@/lib/highlights/actions";
+import { highlightSwatchClass } from "@/lib/highlights/colors";
 import { Button } from "@/components/ui/button";
 
 function HighlightRow({ h }: { h: Highlight }) {
@@ -14,8 +15,12 @@ function HighlightRow({ h }: { h: Highlight }) {
 
   return (
     <li className="rounded-md border p-3">
-      <blockquote className="border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
-        {h.quote}
+      <blockquote className="flex gap-2 border-l-2 border-border pl-3 text-sm italic text-muted-foreground">
+        <span
+          className={`mt-1 h-3 w-3 shrink-0 rounded-full ${highlightSwatchClass(h.color)}`}
+          aria-hidden
+        />
+        <span>{h.quote}</span>
       </blockquote>
 
       {editing ? (
